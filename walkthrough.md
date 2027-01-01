@@ -84,6 +84,7 @@ the restart drill, bank visibility or the case record.
 - Passwords in `backend/.env` and on Railway: `ADMIN_PASSWORD`, `BCB_PASSWORD`, `NEON_PASSWORD`.
 - Railway: new project from the GitHub repository, add PostgreSQL, set the variables
   (`DATABASE_URL=${{Postgres.DATABASE_URL}}`, `CITY_URL`, `CITY_KEY`, `GEMINI_API_KEY`,
+  `GROQ_API_KEY`, `FINGERPRINT_SALT` (any long random text),
   `COOKIE_SECURE=true`, the three emails and passwords), generate a domain.
 - Gemini: the free quota counts per project and resets at 2:00 PM. Paid credit is safer for the
   judges' run.

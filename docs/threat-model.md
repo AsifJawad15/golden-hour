@@ -15,6 +15,7 @@ Customers' money and details, each bank's view of its own cases, and the truth o
 | A suspended officer | Keeps an open tab | The session, the user and the bank are checked on every request |
 | A foreign website | Uses an officer's session | SameSite cookie, origin check, JSON only |
 | A password guesser | Tries many passwords | Argon2id, limits per address and per account, one answer for every failure |
+| A password guesser with invented addresses | Writes another address into every request | Only a proxy in the host's private network may name a visitor's address |
 | A reader of our logs | Looks for a victim's phone number | Phone numbers are masked before storing and again in every log line |
 
 ## Known limits
