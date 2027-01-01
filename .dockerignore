@@ -1,0 +1,11 @@
+.git
+captures
+**/.venv
+**/node_modules
+**/__pycache__
+**/.env
+**/dist
+*.jpeg
+*.pdf
+docs
+nginx

@@ -25,6 +25,7 @@ Read first: `docs/contracts.md` (interfaces), `backend/app/domain/models.py` (vo
 
 1. Dependencies point inward: `api`, `workers`, `infrastructure` -> `application` -> `domain`.
    `domain` imports only the standard library.
+   `application` may use the database tables directly: they are our records, not a vendor detail.
 2. Only deterministic code acts. A language model reads, judges a story and answers questions.
    It never chooses an account, an amount, a document or an action.
 3. Nothing may fit only one problem, person or account. No city account, transfer, customer or

@@ -1,0 +1,340 @@
+"""Take in what came back: bank decisions, callers' answers and their files.
+
+Every look at a case starts here. A result is digested once, however often it is seen,
+because its action id is remembered in the case state.
+"""
+
+import re
+from datetime import timedelta
+from typing import Any
+
+from app.application.case_desk import CaseDesk, CaseFile
+from app.application.codec import claim_to_json
+from app.application.ports import FileFacts
+from app.application.wording import ASK_WORDS, taka
+from app.domain.models import Caller, CallerInfo, EvidenceKind, RejectionReason
+from app.domain.rulebook import after_rejection
+from app.infrastructure.db.tables import FreezeRecord, OutboxAction
+
+# Answers whose meaning matters. The others only need the ids or the code in them.
+WORTH_READING = (
+    CallerInfo.HOW_IT_HAPPENED,
+    CallerInfo.SOURCE_OF_MONEY,
+    CallerInfo.RECENT_ACTIVITY,
+    CallerInfo.AMOUNT_AND_TIME,
+    CallerInfo.RECIPIENT,
+)
+TRANSFER_REF = re.compile(r"\bTX-\d+\b", re.IGNORECASE)
+
+REJECTION_WORDS = {
+    RejectionReason.BASIS_INVALID: "that document doesn't allow it, or isn't in force",
+    RejectionReason.EVIDENCE_MISSING: "the bank's rule needs other evidence",
+    RejectionReason.POLICE_REPORT_REQUIRED: "the amount needs a police report",
+    RejectionReason.OVER_LIMIT: "the amount is over the bank's limit for one request",
+    RejectionReason.WRONG_CHANNEL: "the request used the wrong channel for this time",
+    RejectionReason.DUPLICATE_REQUEST: "the bank takes one request per account in a case",
+    RejectionReason.INSUFFICIENT_BALANCE: "the account no longer has that much free money",
+    RejectionReason.FREEZE_ENDED: "the freeze had already ended",
+}
+
+
+async def digest(desk: CaseDesk, file: CaseFile) -> None:
+    """Take in every finished or troubled action that we haven't looked at yet."""
+    for action in list(file.actions):
+        if not file.state.is_news(f"action:{action.id}", action.status):
+            continue
+        if action.status == "DONE":
+            await _take_in(desk, file, action, action.result or {})
+        elif action.status == "UNKNOWN":
+            file.note(
+                "RESULT",
+                "The bank did not answer",
+                reason="The request may or may not have worked, so we check before sending again.",
+                status="UNSURE",
+                unsure=[f"Whether {action.type.replace('_', ' ').lower()} reached the bank"],
+                data={"action": str(action.id)},
+            )
+        elif action.status == "FAILED":
+            file.note(
+                "RESULT",
+                "An action could not be done",
+                result=action.error or "No reason given",
+                status="FAILED",
+                data={"action": str(action.id)},
+            )
+
+
+async def _take_in(
+    desk: CaseDesk, file: CaseFile, action: OutboxAction, result: dict[str, Any]
+) -> None:
+    match action.type:
+        case "ASK_CALLER":
+            info = CallerInfo(action.params["info"])
+            if result.get("status") == "AVAILABLE":
+                await take_answer(desk, file, info, action.params.get("message_id"), result)
+            else:
+                later = result.get("status") == "LATER"
+                file.note(
+                    "RESULT",
+                    f"The caller {'will send' if later else 'does not have'} {ASK_WORDS[info]}"
+                    + (" later" if later else ""),
+                    status="WAITING" if later else "OK",
+                )
+        case "REQUEST_FREEZE":
+            _freeze_answered(file, action, result)
+        case "CONFIRM_FREEZE":
+            _confirm_answered(file, action, result)
+        case "RELEASE_FREEZE":
+            _release_answered(file, action, result)
+        case "ESCALATE":
+            await _approval_answered(file, action, result)
+        case "SEND_CODE":
+            file.note("RESULT", "A one-time code went to the account's registered phone")
+        case "WATCH_ACCOUNT":
+            file.note("RESULT", f"Watching {action.params['account_id']} for new transfers")
+        case "LIST_REQUESTS":
+            _adopt_known_freezes(file, result)
+
+
+# --- Callers --------------------------------------------------------------------------
+
+
+async def take_answer(
+    desk: CaseDesk,
+    file: CaseFile,
+    info: CallerInfo,
+    message_id: str | None,
+    answer: dict[str, Any],
+) -> None:
+    """Store a caller's answer as evidence and read what it says. It stays a claim."""
+    text = answer.get("text", "")
+    writer = next((m for m in file.messages if m.city_message_id == message_id), file.messages[0])
+    facts: dict[str, Any] = {"message_id": message_id}
+    if info in WORTH_READING and text:
+        caller = Caller(
+            writer.customer_id, writer.customer_name, writer.bank, tuple(writer.customer_accounts)
+        )
+        claim = await desk.reader.read_message(text, caller, None, file.context(urgent=True))
+        facts["claim"] = claim_to_json(claim)
+    added = await file.add_evidence(
+        answer["evidence_id"],
+        EvidenceKind.STATEMENT,
+        info=info,
+        # Codes are secrets and need no keeping once compared; see identity_case.
+        text="" if info == CallerInfo.ONE_TIME_CODE else text,
+        facts=facts,
+    )
+    if not added:
+        return
+    if info == CallerInfo.ONE_TIME_CODE:
+        facts["code_matches"] = _code_matches(file, text)
+    file.state.file_refs += [
+        ref.upper() for ref in TRANSFER_REF.findall(text) if ref.upper() not in file.state.file_refs
+    ]
+    file.note(
+        "RESULT",
+        f"The caller told us {ASK_WORDS[info]}"
+        if info not in (CallerInfo.POLICE_REPORT, CallerInfo.PAYMENT_PROOF)
+        else f"The caller sent {ASK_WORDS[info]}",
+        detail=facts.get("claim", {}).get("summary", ""),
+        evidence=[answer["evidence_id"]],
+        bank=writer.bank,
+    )
+    for attachment in answer.get("attachments", []):
+        await read_attachment(desk, file, attachment, info)
+
+
+def _code_matches(file: CaseFile, text: str) -> bool:
+    sent = [(a.result or {}).get("code", "") for a in file.actions_of("SEND_CODE")]
+    digits = re.sub(r"\D", "", text)
+    return any(code and re.sub(r"\D", "", code) in digits for code in sent)
+
+
+async def read_attachment(
+    desk: CaseDesk, file: CaseFile, attachment: dict[str, Any], info: CallerInfo | None
+) -> None:
+    """Read a caller's PDF and compare it with the bank records."""
+    file_id = attachment["id"]
+    if any(e.evidence_id == file_id for e in file.evidence):
+        return
+    pdf = await desk.city.file(file.run.city_run_id, file_id)
+    seen = await desk.reader.read_file(pdf, info, file.context(urgent=True))
+    is_report = info == CallerInfo.POLICE_REPORT or seen.kind == "POLICE_REPORT"
+    await file.add_evidence(
+        file_id,
+        EvidenceKind.FILE,
+        info=CallerInfo.POLICE_REPORT if is_report else info,
+        text=seen.summary,
+        facts={
+            "kind": seen.kind,
+            "refs": list(seen.transfer_refs),
+            "amounts": list(seen.amounts),
+            "readable": seen.readable,
+        },
+    )
+    file.state.file_refs += [r for r in seen.transfer_refs if r not in file.state.file_refs]
+    file.state.file_amounts += [a for a in seen.amounts if a not in file.state.file_amounts]
+    matches, why = await _fits_records(file, seen)
+    if is_report and matches:
+        file.state.report_file_ok.append(file_id)
+    file.note(
+        "RESULT",
+        f"Read the caller's file: {attachment.get('name', file_id)}",
+        detail=seen.summary,
+        reason=why,
+        status="OK" if matches else "UNSURE",
+        evidence=[file_id],
+        unsure=[] if matches else [f"The file {file_id} does not clearly match the records"],
+    )
+
+
+async def _fits_records(file: CaseFile, seen: FileFacts) -> tuple[bool, str]:
+    """NB-M03 1.3: the amount and the transaction on a report must match our records."""
+    if not seen.readable:
+        return False, "The file could not be read, so it proves nothing."
+    disputed = file.state.disputed
+    if not disputed:
+        return bool(seen.transfer_refs or seen.amounts), "Used to find the payment."
+    found = [t for t in [await file.records.transfer(ref) for ref in disputed] if t]
+    amounts = {t.amount for t in found} | {sum(t.amount for t in found)}
+    if seen.transfer_refs and not set(seen.transfer_refs) & set(disputed):
+        return False, "The file names a different transaction from the one in this case."
+    if seen.amounts and not set(seen.amounts) & amounts:
+        return False, "The amount in the file differs from the bank record."
+    if not seen.transfer_refs and not seen.amounts:
+        return False, "The file names neither the transaction nor the amount."
+    return True, "The file agrees with the bank record."
+
+
+# --- Banks ----------------------------------------------------------------------------
+
+
+def _rejected(file: CaseFile, action: OutboxAction, result: dict[str, Any], what: str) -> None:
+    reason = RejectionReason(result["reason"])
+    file.note(
+        "RESULT",
+        f"The bank refused {what}",
+        reason=f"Its answer: {REJECTION_WORDS[reason]} ({reason}).",
+        result=f"Next: {after_rejection(reason).value.replace('_', ' ').lower()}.",
+        status="FAILED",
+        bank=_bank_of(file, action),
+        documents=[action.params["basis"]] if action.params.get("basis") else [],
+    )
+
+
+def _bank_of(file: CaseFile, action: OutboxAction) -> str | None:
+    account_id = action.params.get("account_id")
+    freeze_id = action.params.get("freeze_id")
+    for freeze in file.freezes:
+        if freeze.account_id == account_id or freeze.freeze_id == freeze_id:
+            return freeze.bank
+    return action.params.get("bank_hint")
+
+
+def _freeze_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
+    account_id, amount = action.params["account_id"], action.params["amount"]
+    if result.get("status") != "ACCEPTED":
+        _rejected(file, action, result, f"to freeze {taka(amount)} in {account_id}")
+        return
+    store_freeze(file, action, result["freeze_id"], result["kind"], result.get("renewed", False))
+
+
+def store_freeze(
+    file: CaseFile, action: OutboxAction, freeze_id: str, kind: str, renewed: bool
+) -> None:
+    account_id, amount = action.params["account_id"], action.params["amount"]
+    lasts = file.state.noted.get(f"lasts:{action.params['basis']}")
+    expires = file.now + timedelta(minutes=int(lasts)) if kind == "TEMPORARY" and lasts else None
+    freeze = next((f for f in file.freezes if f.freeze_id == freeze_id), None)
+    if freeze is None:
+        bank = file.state.noted.get(f"bank:{account_id}", "")
+        freeze = FreezeRecord(
+            run_id=file.run.id,
+            freeze_id=freeze_id,
+            case_id=file.case.id,
+            account_id=account_id,
+            bank=bank,
+            amount=amount,
+            kind=kind,
+            status="ACTIVE",
+            basis=action.params["basis"],
+            expires_at=expires,
+            created_at=file.now,
+        )
+        file.session.add(freeze)
+        file.freezes.append(freeze)
+    else:
+        freeze.status, freeze.expires_at = "ACTIVE", expires
+    until = f" until {expires:%H:%M}" if expires else ""
+    file.note(
+        "RESULT",
+        f"{'Renewed the freeze on' if renewed else 'Froze'} {taka(amount)} in {account_id}",
+        result=f"{'Temporary' if kind == 'TEMPORARY' else 'Permanent'} freeze {freeze_id}{until}.",
+        bank=freeze.bank,
+        documents=[action.params["basis"]],
+        evidence=action.params.get("evidence", []),
+    )
+
+
+def _confirm_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
+    freeze = next((f for f in file.freezes if f.freeze_id == action.params["freeze_id"]), None)
+    if result.get("status") != "ACCEPTED":
+        _rejected(file, action, result, "to confirm the freeze")
+        if freeze and result.get("reason") == RejectionReason.FREEZE_ENDED:
+            freeze.status = "LAPSED"
+        return
+    if freeze:
+        freeze.kind, freeze.status = "PERMANENT", "ACTIVE"
+        freeze.basis, freeze.expires_at = action.params["basis"], None
+        file.note(
+            "RESULT",
+            f"The freeze on {taka(freeze.amount)} in {freeze.account_id} is now permanent",
+            bank=freeze.bank,
+            documents=[action.params["basis"]],
+            evidence=action.params.get("evidence", []),
+        )
+
+
+def _release_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
+    freeze_id = action.params["freeze_id"]
+    if result.get("status") != "ACCEPTED":
+        _rejected(file, action, result, "to lift the freeze")
+        return
+    file.state.freezes_lifted.append(freeze_id)
+    for freeze in file.freezes:
+        if freeze.freeze_id == freeze_id:
+            freeze.status = "RELEASED"
+    file.note("RESULT", f"Freeze {freeze_id} was lifted", bank=_bank_of(file, action))
+
+
+async def _approval_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
+    amount, account_id = action.params["amount"], action.params["account_id"]
+    if result.get("status") != "APPROVED":
+        _rejected(file, action, result, f"approval for {taka(amount)}")
+        return
+    await file.add_evidence(
+        result["evidence_id"],
+        EvidenceKind.APPROVAL,
+        account_id=account_id,
+        facts={"amount": result.get("amount", amount)},
+    )
+    file.note(
+        "RESULT",
+        f"The bank approved a freeze of {taka(amount)}",
+        bank=file.state.noted.get(f"bank:{account_id}"),
+        evidence=[result["evidence_id"]],
+    )
+
+
+def _adopt_known_freezes(file: CaseFile, result: dict[str, Any]) -> None:
+    """A bank may hold a freeze whose confirmation never reached us. Take it into the record."""
+    known = {f.freeze_id for f in file.freezes}
+    for request in result.get("requests", []):
+        freeze_id = request.get("freeze_id")
+        if request.get("status") != "ACCEPTED" or not freeze_id or freeze_id in known:
+            continue
+        sent = file.actions_of(
+            "REQUEST_FREEZE", account_id=request["account_id"], amount=request["amount"]
+        )
+        if sent:
+            store_freeze(file, sent[-1], freeze_id, request["kind"], False)

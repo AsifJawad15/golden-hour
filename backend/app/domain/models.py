@@ -124,6 +124,7 @@ class Intent(StrEnum):
     COMMERCIAL_DISPUTE = "COMMERCIAL_DISPUTE"  # quarrel over goods or a late delivery
     ACCOUNT_INFO_REQUEST = "ACCOUNT_INFO_REQUEST"  # wants balances, names or transfers
     QUESTION = "QUESTION"
+    THANKS = "THANKS"  # a greeting or a thank-you: nothing to do but be polite
     SPAM = "SPAM"
     UNCLEAR = "UNCLEAR"
 
@@ -155,6 +156,8 @@ class Claim:
     amounts: tuple[int, ...] = ()
     claimed_time: str | None = None
     recipient: str | None = None
+    people: tuple[str, ...] = ()  # names mentioned, e.g. the victim a relative writes for
+    several_payments: bool = False  # the caller speaks of more than one payment
     money_source: str | None = None  # for a release: SALARY, SALE, FAMILY, RENT, LOAN, OTHER
     on_behalf_of_other: bool = False  # the caller speaks for somebody else
     search_terms: tuple[str, ...] = ()  # for a question: key words in English and Bangla
@@ -251,6 +254,7 @@ class EvidenceItem:
     kind: EvidenceKind
     info: CallerInfo | None = None  # what was asked, for STATEMENT and FILE
     account_id: str | None = None  # which account it speaks about, where that matters
+    amount: int | None = None  # for APPROVAL: the amount that was approved
 
 
 @dataclass(frozen=True, slots=True)

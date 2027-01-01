@@ -1,0 +1,146 @@
+"""Build the picture of a theft: follow the money and weigh every account on the way.
+
+Looking and judging happen together. When an account turns out to be honest, the trail
+ends there: what an honest shop does with its takings is not our business.
+"""
+
+import asyncio
+from dataclasses import dataclass, field
+
+from sqlalchemy import func, select
+
+from app.application.case_desk import CaseFile
+from app.application.ports import RuleLibrary
+from app.domain.models import (
+    CASH,
+    Account,
+    AccountTransfer,
+    Assessment,
+    Band,
+    Bank,
+    Rulebook,
+    Trace,
+    Transfer,
+)
+from app.domain.report_check import ReportCheck
+from app.domain.rulebook import resolve_rulebook
+from app.domain.signals import AccountContext, PastCorrection, assess_account
+from app.domain.tracing import trace_all
+from app.infrastructure.db.tables import Case, CaseAccount, Correction
+
+
+@dataclass(slots=True)
+class Picture:
+    disputed: list[Transfer]
+    check: ReportCheck
+    trace: Trace
+    accounts: dict[str, Account] = field(default_factory=dict)
+    histories: dict[str, list[AccountTransfer]] = field(default_factory=dict)
+    assessments: dict[str, Assessment] = field(default_factory=dict)
+    rulebooks: dict[Bank, Rulebook] = field(default_factory=dict)
+
+    @property
+    def stolen(self) -> int:
+        return sum(t.amount for t in self.disputed)
+
+    @property
+    def suspects(self) -> list[str]:
+        """Accounts worth acting on, nearest to the victim first."""
+        return [a for a, seen in self.assessments.items() if seen.band != Band.LOW]
+
+    def arrivals(self, account_id: str) -> tuple:
+        return tuple(h for h in self.trace.hops if h.transfer.to_account == account_id)
+
+
+async def investigate(
+    file: CaseFile, library: RuleLibrary, disputed: list[Transfer], check: ReportCheck
+) -> Picture:
+    policies = await library.policies(file.run.id)
+    picture = Picture(disputed, check, trace_all(disputed, {}))
+    known: dict[str, list[AccountTransfer]] = {}  # what the tracer may follow
+
+    # Each round reads the accounts the money newly reached, so the trail grows hop by hop.
+    while to_read := [a for a in picture.trace.unexplored if a not in known and a != CASH]:
+        found = await asyncio.gather(*(_read(file, account_id) for account_id in to_read))
+        for account_id, (account, history) in zip(to_read, found, strict=True):
+            if account is None:
+                known[account_id] = []
+                continue
+            picture.accounts[account_id] = account
+            picture.histories[account_id] = history
+            if account.bank not in picture.rulebooks:
+                picture.rulebooks[account.bank] = resolve_rulebook(account.bank, policies, file.now)
+            seen = await _assess(file, picture, account_id)
+            picture.assessments[account_id] = seen
+            known[account_id] = history if seen.band != Band.LOW else []
+        picture.trace = trace_all(disputed, known)
+
+    # Second pass: now we also know where each account sent the money on to.
+    for account_id in list(picture.assessments):
+        if picture.assessments[account_id].band != Band.LOW:
+            picture.assessments[account_id] = await _assess(file, picture, account_id)
+    return picture
+
+
+async def _read(file: CaseFile, account_id: str) -> tuple[Account | None, list[AccountTransfer]]:
+    account = await file.records.account(account_id, fresh=True)
+    if account is None:
+        return None, []
+    return account, await file.records.history(account_id, fresh=True)
+
+
+async def _assess(file: CaseFile, picture: Picture, account_id: str) -> Assessment:
+    account = picture.accounts[account_id]
+    arrivals = picture.arrivals(account_id)
+    upstream = {h.transfer.from_account for h in arrivals if h.depth > 1}
+    onward = {
+        h.transfer.to_account
+        for h in picture.trace.hops
+        if h.transfer.from_account == account_id and h.transfer.to_account in picture.accounts
+    }
+    rulebook = picture.rulebooks[account.bank]
+    context = AccountContext(
+        now=file.now,
+        arrivals=arrivals,
+        report_reasons=picture.check.reasons,
+        story_points=file.state.story_points,
+        story_why=file.state.story_why,
+        upstream_is_suspect=any(
+            a in picture.assessments and picture.assessments[a].band == Band.HIGH for a in upstream
+        ),
+        other_reports=await _other_reports(file, account_id),
+        usual_activity=rulebook.usual_activity,
+        next_accounts={a: picture.accounts[a] for a in onward},
+        corrections=await _corrections(file, account.bank),
+    )
+    return assess_account(account, picture.histories[account_id], context)
+
+
+async def _other_reports(file: CaseFile, account_id: str) -> int:
+    """Independent victims in this run whose money also reached this account."""
+    return (
+        await file.session.scalar(
+            select(func.count(func.distinct(Case.victim_account)))
+            .join(CaseAccount, CaseAccount.case_id == Case.id)
+            .where(
+                CaseAccount.run_id == file.run.id,
+                CaseAccount.account_id == account_id,
+                CaseAccount.role == "SUSPECT",
+                Case.id != file.case.id,
+                Case.victim_account.is_not(None),
+                Case.victim_account != (file.case.victim_account or ""),
+            )
+        )
+        or 0
+    )
+
+
+async def _corrections(file: CaseFile, bank: Bank) -> tuple[PastCorrection, ...]:
+    """What this bank's officers taught us. One bank's view never steers another's accounts."""
+    rows = await file.session.scalars(
+        select(Correction)
+        .where(Correction.bank == bank, Correction.case_id != file.case.id)
+        .order_by(Correction.created_at.desc())
+        .limit(50)
+    )
+    return tuple(PastCorrection(str(c.id), c.verdict, c.reason, tuple(c.signals)) for c in rows)
