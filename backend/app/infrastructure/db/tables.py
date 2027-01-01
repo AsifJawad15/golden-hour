@@ -177,6 +177,7 @@ class Case(Base):
     __table_args__ = (
         UniqueConstraint("run_id", "city_case_id", name="uq_case_city"),
         Index("ix_cases_run", "run_id", "status"),
+        Index("ix_cases_newest", "created_at", "id"),
         Index("ix_cases_transfer", "run_id", "disputed_transfer"),
     )
 
@@ -189,6 +190,8 @@ class CaseBank(Base):
     case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cases.id"), primary_key=True)
     bank: Mapped[str] = mapped_column(primary_key=True)
     why: Mapped[str]  # CALLER | ACCOUNT
+
+    __table_args__ = (Index("ix_case_banks_bank", "bank", "case_id"),)
 
 
 class CaseStep(Base):
@@ -289,7 +292,10 @@ class FreezeRecord(Base):
     created_at: Mapped[datetime]  # city time
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
-    __table_args__ = (Index("ix_freezes_bank", "bank", "status"),)
+    __table_args__ = (
+        Index("ix_freezes_bank", "bank", "status"),
+        Index("ix_freezes_case", "case_id"),
+    )
 
 
 class CaseLink(Base):
@@ -432,6 +438,8 @@ class Correction(Base):
     reason: Mapped[str] = mapped_column(Text)
     signals: Mapped[list[Any]]  # reason codes of the corrected decision, used to match
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    __table_args__ = (Index("ix_corrections_case", "case_id"),)
 
 
 class AuditEntry(Base):

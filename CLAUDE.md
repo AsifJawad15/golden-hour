@@ -3,6 +3,7 @@
 One service that five banks subscribe to. It reads customers' messages, traces stolen money
 across banks, freezes it under the right bank document, and records why.
 
+Picking the work up? Start with `walkthrough.md`.
 Read first: `docs/contracts.md` (interfaces), `backend/app/domain/models.py` (vocabulary),
 `backend/app/infrastructure/db/tables.py` (schema), `captures/openapi.json` (the city's API).
 

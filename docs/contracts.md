@@ -129,6 +129,20 @@ FreezeRow  {freeze_id, case_id, account_id, bank, amount, kind, status, basis, b
 Notice     {id, title, body, created_at, updated_at, by}
 ```
 
+### Details agreed while building
+
+- Every POST, PUT and DELETE needs `Content-Type: application/json`, also without a body. Otherwise
+  415 `JSON_ONLY`, or 403 `FOREIGN_ORIGIN` for a request from another website.
+- Hidden things are `null`: `messages[].claim_summary`, `links[].case_id`,
+  `corrections_used[].from_case`. `language` can be `null`, and hidden messages have empty `files`.
+- For another bank's account the band, score and each reason's code and points are shown. The
+  reason's text, and the details of LOOKUP and ASSESSMENT steps, are replaced.
+- Admins never get `message_to_caller`, and their search returns no messages.
+- A bank's account search finds only its own accounts, so a guess can't be confirmed.
+- `money_map` node ids are neutral (`n1`, `n2`), because two shortened numbers can look the same.
+- More error codes: 409 `EMAIL_TAKEN`, 403 `FORBIDDEN`, 422 `INVALID_INPUT` and `NOT_YOUR_ACCOUNT`,
+  400 `BAD_CURSOR`, 413 `TOO_LARGE`. The exact shapes are in `backend/app/api/schemas.py`.
+
 ### What a bank may see in a shared case
 
 - A case concerns a bank when its customer wrote it, or stolen money reached its account.

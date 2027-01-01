@@ -176,11 +176,13 @@ class CaseFile:
         return True
 
     async def concerns(self, bank: str, why: str) -> None:
-        """Let this bank see the case in its portal."""
+        """Let this bank see the case in its portal. The caller's bank outranks the others."""
+        row = insert(CaseBank).values(case_id=self.case.id, bank=bank, why=why)
+        keys = [CaseBank.case_id, CaseBank.bank]
         await self.session.execute(
-            insert(CaseBank)
-            .values(case_id=self.case.id, bank=bank, why=why)
-            .on_conflict_do_nothing()
+            row.on_conflict_do_update(index_elements=keys, set_={"why": why})
+            if why == "CALLER"
+            else row.on_conflict_do_nothing(index_elements=keys)
         )
 
 

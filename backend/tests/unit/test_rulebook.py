@@ -222,6 +222,16 @@ def test_a_circular_replaces_one_section_and_leaves_the_rest():
     assert rules.usual_activity[0].largest_payment == 8_000
 
 
+def test_reasons_for_setting_documents_aside_can_be_joined_into_a_sentence():
+    fake = policy("FAKE", "Some Council", date(2026, 1, 1), permanent("FAKE"))
+    coming = policy("SOON", "NEON", date(2027, 2, 1), permanent("SOON"))
+    gone = replace(TRIAL, document_id="GONE", withdrawn_at=at("12:00"))
+    weaker = policy("OLDER", "NEON", date(2026, 1, 5), permanent("OLDER"))
+    reasons = dict(book(Bank.NEON, *NEON, fake, coming, gone, weaker).set_aside)
+    assert {"FAKE", "SOON", "GONE", "OLDER", "M1", "C1"} <= set(reasons)
+    assert not [why for why in reasons.values() if why.endswith(".")]
+
+
 def test_a_bank_without_any_rule_gives_an_empty_rulebook():
     nothing = plan(book(Bank.SKY), 5_000, trace_evidence("t"))
     assert nothing.requests == ()

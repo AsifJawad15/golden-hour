@@ -239,6 +239,82 @@ def test_tracing_nothing_gives_an_empty_trace():
     assert trace_all([], {}) == Trace(hops=())
 
 
+# --- Money that a freeze holds cannot leave -----------------------------------------------
+
+
+def after_freezes(*holds, outflow=2_600, out_at="23:30", stolen=35_000):
+    """35,000 stolen in at 22:54, freezes as given, then a cash withdrawal."""
+    theft = transfer("theft", "victim", "mule", stolen, "22:54")
+    moves = [theft, transfer("atm", "mule", CASH, outflow, out_at)]
+    frozen = {"mule": [(at(clock), amount) for clock, amount in holds]}
+    trace = trace_money(theft, views(moves, "mule"), holds=frozen)
+    assert_conserved(trace, stolen)
+    return trace
+
+
+def test_what_leaves_a_fully_frozen_account_is_not_the_stolen_money():
+    trace = after_freezes(("23:21", 35_000))
+    assert trace.resting == {"mule": 35_000}
+    assert trace.cashed_out == 0
+    assert [h.transfer.ref for h in trace.hops] == ["theft"]
+
+
+def test_money_that_left_before_the_freeze_is_gone():
+    trace = after_freezes(("23:31", 32_400))
+    assert trace.cashed_out == 2_600
+    assert trace.resting == {"mule": 32_400}
+
+
+def test_money_that_left_in_the_minute_of_the_freeze_left_first():
+    """Had the freeze come first, we could not tell. We don't claim money that may be gone."""
+    trace = after_freezes(("23:30", 35_000))
+    assert trace.cashed_out == 2_600
+
+
+def test_a_partial_freeze_protects_only_its_amount():
+    trace = after_freezes(("23:21", 20_000), outflow=30_000)
+    assert trace.cashed_out == 15_000  # the other 15,000 Tk must have been the owner's own
+    assert trace.resting == {"mule": 20_000}
+
+
+def test_two_freezes_add_up():
+    trace = after_freezes(("23:10", 10_000), ("23:20", 15_000), outflow=30_000)
+    assert trace.resting == {"mule": 25_000}
+    assert trace.cashed_out == 10_000
+
+
+def test_each_freeze_counts_only_from_its_own_start():
+    trace = after_freezes(("23:10", 10_000), ("23:40", 15_000), outflow=30_000)
+    assert trace.resting == {"mule": 10_000}
+
+
+def test_a_freeze_larger_than_the_stolen_money_changes_nothing_else():
+    assert after_freezes(("23:21", 90_000), outflow=50_000).resting == {"mule": 35_000}
+
+
+def test_a_freeze_does_not_protect_money_that_arrives_later():
+    """It holds what is there. A second stolen payment can still run through the account."""
+    first = transfer("p1", "victim", "mule", 35_000, "22:54")
+    second = transfer("p2", "victim", "mule", 20_000, "23:25")
+    moves = [first, second, transfer("atm", "mule", CASH, 20_000, "23:40")]
+    frozen = {"mule": [(at("23:21"), 50_000)]}
+    trace = trace_all([first, second], views(moves, "mule"), holds=frozen)
+    assert trace.cashed_out == 20_000
+    assert trace.resting == {"mule": 35_000}
+
+
+def test_a_freeze_further_down_the_chain_holds_there():
+    moves = [
+        THEFT,
+        transfer("a", "mule", "second", 85_000, "22:55"),
+        transfer("atm", "second", CASH, 40_000, "23:30"),
+    ]
+    frozen = {"second": [(at("23:10"), 60_000)]}
+    trace = trace_money(THEFT, views(moves, "mule", "second"), holds=frozen)
+    assert trace.resting == {"second": 60_000}
+    assert trace.cashed_out == 25_000
+
+
 def _random_city(seed: int) -> tuple[list[Transfer], list[Transfer]]:
     """A few accounts with busy, tangled, often same-minute transfers."""
     dice = random.Random(seed)
@@ -286,3 +362,22 @@ def test_reading_accounts_one_by_one_always_comes_to_an_end():
                 break
             known |= {a: seen_by(a, moves) for a in trace.unexplored}
         assert trace.unexplored == (), seed
+
+
+def test_frozen_money_stays_and_nothing_gets_lost_in_random_cities():
+    """Whatever the city does, a freeze keeps what it caught, and the sum still fits."""
+    for seed in range(150):
+        moves, disputed = _random_city(seed)
+        dice = random.Random(seed)
+        since = at("20:00") + timedelta(minutes=dice.randint(0, 40))
+        account, amount = f"acc{dice.randrange(8)}", dice.choice([1_000, 15_000, 60_000])
+        known = {f"acc{i}": seen_by(f"acc{i}", moves) for i in range(8)}
+        so_far = {a: [t for t in rows if t.at <= since] for a, rows in known.items()}
+        reported = [t for t in disputed if t.at <= since]
+
+        caught = min(amount, trace_all(reported, so_far).resting.get(account, 0))
+        trace = trace_all(disputed, known, holds={account: [(since, amount)]})
+        assert trace.resting.get(account, 0) >= caught, seed
+        assert sum(trace.resting.values()) + trace.cashed_out <= sum(t.amount for t in disputed), (
+            seed
+        )

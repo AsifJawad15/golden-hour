@@ -20,5 +20,6 @@ COPY --from=frontend /build/dist /srv/frontend/dist
 RUN useradd --system --no-create-home service
 USER service
 EXPOSE 8000
+# Proxy headers: behind the host's proxy, login limits must see each visitor's own address.
 # One worker on purpose: the event loops live in this process, and Postgres holds the state.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --no-access-log --timeout-graceful-shutdown 10"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --no-access-log --proxy-headers --forwarded-allow-ips='*' --timeout-graceful-shutdown 10"]
