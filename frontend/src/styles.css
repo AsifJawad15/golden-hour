@@ -1,0 +1,134 @@
+/* Design tokens and base styles.
+ *
+ * The screen is mostly ink on paper. Blue is the one accent: it marks frozen money, where
+ * you are and what has focus. Red, amber and green are statuses and always come with words.
+ * Each colour is written once as light-dark(), so both themes stay in step. */
+
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f3f5f6, #10151b);
+  --surface: light-dark(#ffffff, #171e26);
+  --sunken: light-dark(#eaedf0, #1f2832);
+  --line: light-dark(#d4d9de, #2e3945);
+  --line-strong: light-dark(#808a95, #748293);
+  --ink: light-dark(#151b22, #e8ecf0);
+  --muted: light-dark(#4f5a66, #a5b1bd);
+
+  --blue: light-dark(#0b57a4, #82bcf7);
+  --blue-soft: light-dark(#dfecfa, #17324e);
+  --red: light-dark(#ab2219, #ff9f94);
+  --red-soft: light-dark(#fbe6e3, #46201d);
+  --amber: light-dark(#7d4b00, #efbf6b);
+  --amber-soft: light-dark(#fbedd2, #3c2d12);
+  --green: light-dark(#1a6337, #8ad3a3);
+  --green-soft: light-dark(#dff1e5, #173726);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+
+  --font-sans: 'IBM Plex Sans Variable', 'Noto Sans Bengali Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Noto Sans Bengali Variable', ui-monospace, monospace;
+  --radius-*: initial;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+}
+
+@layer base {
+  html {
+    /* Room for the sticky header when a link jumps to a section. */
+    scroll-padding-top: 7.5rem;
+    /* Always there, so short and long pages have the same width. */
+    overflow-y: scroll;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  /* Bangla letters have tall marks above and below the line. */
+  :lang(bn) {
+    line-height: 1.75;
+  }
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  dialog {
+    margin: auto;
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: rgb(8 12 16 / 0.6);
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+}
+
+/* A step or row that arrived while the page was open: a mark that settles, no movement. */
+@keyframes arrive {
+  from {
+    background: var(--blue-soft);
+  }
+}
+@utility just-arrived {
+  animation: arrive 4s ease-out;
+}
+
+/* Loading blocks wait before they appear, so a fast answer never flashes. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@utility slow-appear {
+  animation: appear 0.2s ease-out 0.25s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
