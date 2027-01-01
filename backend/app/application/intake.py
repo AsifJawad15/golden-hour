@@ -14,7 +14,7 @@ from app.application.identity_case import own_account_facts
 from app.application.ports import CallContext
 from app.application.record import link_cases
 from app.application.results import read_attachment
-from app.application.wording import to_caller
+from app.application.wording import taka, to_caller
 from app.domain.grouping import OpenCase, Placement, PlacementKind, place_release, place_report
 from app.domain.models import (
     Bank,
@@ -311,6 +311,7 @@ class Intake:
             async with self.desk.open(run, case_id) as file:
                 file.state.account_id, file.state.freeze_id = freeze.account_id, freeze.freeze_id
                 file.case.frozen_amount = freeze.amount
+                file.case.title = f"Asks for {taka(freeze.amount)} of frozen money back"
                 account = await file.records.account(freeze.account_id)
                 await file.concerns(account.bank, "ACCOUNT")
                 for attachment in message.attachments:

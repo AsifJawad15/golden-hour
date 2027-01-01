@@ -24,6 +24,15 @@ class Bank(StrEnum):
     SKY = "SKY"
 
 
+BANK_NAMES: dict[Bank, str] = {
+    Bank.BCB: "Byte City Bank",
+    Bank.DOEL: "Doel Wallet",
+    Bank.NEON: "Neon Bank",
+    Bank.OHB: "Old Harbour Bank",
+    Bank.SKY: "Skyline Bank",
+}
+
+
 # --- Bank records: what the city's look-ups return -------------------------------
 
 

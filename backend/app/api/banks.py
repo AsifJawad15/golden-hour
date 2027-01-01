@@ -6,15 +6,7 @@ shorten another bank's account id even in the middle of a sentence.
 
 from datetime import timedelta, timezone
 
-from app.domain.models import CITY_OFFICE, Bank
-
-BANK_NAMES = {
-    Bank.BCB: "Byte City Bank",
-    Bank.DOEL: "Doel Wallet",
-    Bank.NEON: "Neon Bank",
-    Bank.OHB: "Old Harbour Bank",
-    Bank.SKY: "Skyline Bank",
-}
+from app.domain.models import BANK_NAMES, CITY_OFFICE, Bank
 
 BANK_BY_PREFIX = {
     "BC": Bank.BCB,

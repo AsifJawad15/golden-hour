@@ -7,7 +7,7 @@ from app.application.case_desk import CaseFile
 from app.application.codec import assessment_text, reasons_to_json
 from app.application.investigation import Picture
 from app.application.wording import taka
-from app.domain.models import CASH, Band, EvidenceKind, Rulebook
+from app.domain.models import BANK_NAMES, CASH, Band, EvidenceKind, Rulebook
 from app.domain.signals import matching_corrections
 from app.infrastructure.db.tables import CaseAccount, CaseLink, MoneyHop
 
@@ -128,7 +128,13 @@ def _summary(file: CaseFile, picture: Picture) -> None:
     if first:
         strongest = max(first, key=lambda seen: seen.score)
         case.band, case.score = strongest.band, strongest.score
-    unsure = [text for seen in picture.assessments.values() for text in seen.unsure]
+    case.title = _title(picture)
+    unsure = [
+        text
+        for account_id, seen in picture.assessments.items()
+        if _still_in_doubt(file, picture, account_id)
+        for text in seen.unsure
+    ]
     case.unsure = list(dict.fromkeys([*picture.check.unsure, *unsure]))
     moving = sum(
         amount
@@ -136,6 +142,33 @@ def _summary(file: CaseFile, picture: Picture) -> None:
         if account_id in picture.suspects
     )
     case.urgent = not file.closed and moving > case.frozen_amount
+
+
+def _still_in_doubt(file: CaseFile, picture: Picture, account_id: str) -> bool:
+    """Doubts about an account matter while we are unsure of it, or its money isn't safe yet.
+
+    An officer who sees "not sure" everywhere stops looking, so settled doubts stay in the
+    timeline but leave the summary.
+    """
+    band = picture.assessments[account_id].band
+    covered = sum(f.amount for f in file.holding(account_id))
+    unsafe = picture.trace.resting.get(account_id, 0) > covered
+    return band == Band.MIDDLE or (band == Band.HIGH and unsafe)
+
+
+def _title(picture: Picture) -> str:
+    """What happened, in one line that tells this case from the others."""
+    if not picture.check.actionable or not picture.suspects:
+        return "Reported as theft, but the records disagree"
+    first = {t.to_account for t in picture.disputed}
+    further = [a for a in picture.suspects if a not in first]
+    banks = dict.fromkeys(picture.accounts[a].bank for a in (further or picture.suspects))
+    places = " and ".join(", ".join(BANK_NAMES[b] for b in banks).rsplit(", ", 1))
+    if further:
+        return f"Stolen money passed on to {places}"
+    if len(picture.disputed) > 1:
+        return f"{len(picture.disputed)} stolen payments to {places}"
+    return f"Stolen money sent to {places}"
 
 
 def rule_sentence(rulebook: Rulebook, explanation: str) -> str:
