@@ -1,0 +1,18 @@
+# Local development database. The Test Runner is started separately (see README).
+name: golden-hour
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: golden
+      POSTGRES_PASSWORD: golden
+      POSTGRES_DB: golden
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U golden"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:

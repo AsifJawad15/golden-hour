@@ -1,0 +1,24 @@
+# Event material: not ours to publish
+*.jpeg
+*Handbook.pdf
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Node
+node_modules/
+frontend/dist/
+
+# Local run output
+*.log
+/captures/

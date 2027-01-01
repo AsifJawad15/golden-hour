@@ -1,0 +1,35 @@
+[project]
+name = "golden-hour"
+version = "0.1.0"
+description = "AI service that saves stolen money before it leaves the banks"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "pydantic",
+  "pydantic-settings",
+  "sqlalchemy[asyncio]",
+  "asyncpg",
+  "alembic",
+  "httpx",
+  "argon2-cffi",
+  "pypdf",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-asyncio", "ruff", "respx"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "SIM"]
