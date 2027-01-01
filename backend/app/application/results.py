@@ -156,7 +156,7 @@ async def take_answer(
         bank=writer.bank,
     )
     for attachment in answer.get("attachments", []):
-        await read_attachment(desk, file, attachment, info)
+        await read_attachment(desk, file, attachment, info, message_id)
 
 
 def _in_context(first_message: str, info: CallerInfo, answer: str) -> str:
@@ -178,7 +178,11 @@ def _code_matches(file: CaseFile, text: str) -> bool:
 
 
 async def read_attachment(
-    desk: CaseDesk, file: CaseFile, attachment: dict[str, Any], info: CallerInfo | None
+    desk: CaseDesk,
+    file: CaseFile,
+    attachment: dict[str, Any],
+    info: CallerInfo | None,
+    message_id: str | None,
 ) -> None:
     """Read a caller's PDF and compare it with the bank records."""
     file_id = attachment["id"]
@@ -193,6 +197,7 @@ async def read_attachment(
         info=CallerInfo.POLICE_REPORT if is_report else info,
         text=seen.summary,
         facts={
+            "message_id": message_id,
             "kind": seen.kind,
             "refs": list(seen.transfer_refs),
             "amounts": list(seen.amounts),
@@ -222,7 +227,7 @@ async def read_new_files(desk: CaseDesk, file: CaseFile) -> None:
     """Read files that came with a message and haven't been read yet."""
     for message in file.messages:
         for attachment in message.attachments:
-            await read_attachment(desk, file, attachment, None)
+            await read_attachment(desk, file, attachment, None, message.city_message_id)
 
 
 async def accept_matching_reports(file: CaseFile) -> None:

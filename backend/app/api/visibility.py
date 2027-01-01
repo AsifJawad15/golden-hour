@@ -119,11 +119,16 @@ class Redactor:
     viewer: Viewer
     names: tuple[str, ...] = ()
     quotes: tuple[str, ...] = ()
+    # Our own sentences about hidden things: a retold message, a reason about an account. They
+    # often begin alike ("The caller reports that..."), so only the whole sentence counts.
+    sentences: tuple[str, ...] = ()
 
     def text(self, value: str) -> str:
         """Any sentence of the record, without what this viewer may not read."""
         for quote in self.quotes:
             value = _without_quote(value, quote)
+        for sentence in self.sentences:
+            value = value.replace(sentence, WORDS_HIDDEN)
         if people := _pattern_of(self.names):
             value = people.sub(NAME_HIDDEN, value)
         return value if self.viewer.is_admin else _ACCOUNT_ID.sub(self._shorten, value)

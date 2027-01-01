@@ -135,22 +135,21 @@ async def _open(session: AsyncSession, viewer: Viewer, case: Case) -> _Reading:
     """Collect whose names and words to hide before showing anything."""
     messages = await _rows(session, Message, case.id, Message.at)
     hidden = [m for m in messages if why_message_hidden(viewer, m.bank)]
-    quotes = [m.text for m in hidden]
-    if hidden:
-        # Answers are not marked with their author. If any caller is hidden, hide them all.
-        answers = await session.scalars(
-            select(Evidence.text).where(
-                Evidence.case_id == case.id, Evidence.kind.in_(("STATEMENT", "FILE"))
-            )
-        )
-        quotes += list(answers)
-        quotes += await _retold(session, case.id, hidden)
-    quotes += await _foreign_reasons(session, viewer, case.id)
+    answers = await _hidden_answers(session, case.id, hidden)
+    quotes = [m.text for m in hidden] + [answer.text for answer in answers]
+    claims = [m.claim for m in hidden] + [answer.facts.get("claim") for answer in answers]
+    sentences = [str(claim["summary"]) for claim in claims if claim and claim.get("summary")]
+    sentences += await _foreign_reasons(session, viewer, case.id)
     banks = (await banks_of(session, [case.id]))[case.id]
     names = (await hidden_names(session, viewer, [case.id]))[case.id]
     return _Reading(
         viewer=viewer,
-        redactor=Redactor(viewer, names=names, quotes=tuple(dict.fromkeys(quotes))),
+        redactor=Redactor(
+            viewer,
+            names=names,
+            quotes=tuple(dict.fromkeys(quotes)),
+            sentences=tuple(dict.fromkeys(sentences)),
+        ),
         case=case,
         banks=banks,
         messages=messages,
@@ -160,13 +159,22 @@ async def _open(session: AsyncSession, viewer: Viewer, case: Case) -> _Reading:
     )
 
 
-async def _retold(session: AsyncSession, case_id: uuid.UUID, hidden: list[Message]) -> list[str]:
-    """Sentences in which a model retells what a hidden customer wrote or answered."""
-    claims = [m.claim for m in hidden]
-    claims += list(
-        await session.scalars(select(Evidence.facts["claim"]).where(Evidence.case_id == case_id))
+async def _hidden_answers(
+    session: AsyncSession, case_id: uuid.UUID, hidden: list[Message]
+) -> list[Evidence]:
+    """Answers and files from callers whose words this viewer may not read.
+
+    An answer remembers the message it belongs to. One that doesn't is hidden to be safe.
+    """
+    if not hidden:
+        return []
+    authors = {m.city_message_id for m in hidden}
+    answers = await session.scalars(
+        select(Evidence).where(
+            Evidence.case_id == case_id, Evidence.kind.in_(("STATEMENT", "FILE"))
+        )
     )
-    return [str(claim["summary"]) for claim in claims if claim and claim.get("summary")]
+    return [a for a in answers if a.facts.get("message_id", None) in {*authors, None}]
 
 
 async def _foreign_reasons(session: AsyncSession, viewer: Viewer, case_id: uuid.UUID) -> list[str]:
