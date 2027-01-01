@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">One service and a persistent database</title><desc id="desc">Railway runs one FastAPI process. It serves the React build, handles events and runs the background workers.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">DEPLOYMENT</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">10</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">One service and a persistent database</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">Railway runs one FastAPI process. It serves the React build, handles events and runs the background workers.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">Dockerfile    /    railway.json    /    backend/app/main.py    /    backend/app/workers/supervisor.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    11 OF 11</text>
+<text x="56" y="225" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">BUILD AND START</text>
+<rect x="56" y="248" width="290" height="112" rx="14" fill="#E9F0F3" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="264" width="5" height="80" rx="2" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="78" y="298.5" font-size="24" fill="#102D42" font-weight="700" text-anchor="start">GitHub</text>
+<text x="78" y="330.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">One repository</text>
+<polyline points="346,304 400,304" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="400,304 388.0,297.4 388.0,310.6" fill="#537486"/>
+<rect x="402" y="248" width="290" height="112" rx="14" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="402" y="264" width="5" height="80" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="424" y="298.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">Docker build</text>
+<text x="424" y="330.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">React assets and Python</text>
+<polyline points="692,304 746,304" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="746,304 734.0,297.4 734.0,310.6" fill="#537486"/>
+<rect x="748" y="248" width="290" height="112" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="748" y="264" width="5" height="80" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="770" y="298.5" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">Alembic</text>
+<text x="770" y="330.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Upgrade the DB schema</text>
+<polyline points="1038,304 1092,304" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1092,304 1080.0,297.4 1080.0,310.6" fill="#537486"/>
+<rect x="1094" y="248" width="290" height="112" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="1094" y="264" width="5" height="80" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="1116" y="298.5" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">Readiness</text>
+<text x="1116" y="330.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">GET /health returns 200</text>
+<text x="56" y="416" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">CLIENTS</text>
+<text x="487" y="416" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">RAILWAY   /   1 REPLICA</text>
+<text x="1050" y="416" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">EXTERNAL SERVICES</text>
+<rect x="487" y="441" width="468" height="344" rx="15" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="510" y="464" width="422" height="145" rx="14" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="532" y="504.0" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">FastAPI + React</text>
+<text x="532" y="536.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">POST /events and portal API</text>
+<text x="532" y="562.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">Inbox, outbox and catch-up loops</text>
+<text x="532" y="588.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">One Uvicorn worker</text>
+<rect x="510" y="662" width="422" height="100" rx="14" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="532" y="706.5" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">PostgreSQL</text>
+<text x="532" y="738.5" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">Events, cases, actions and sessions</text>
+<polyline points="672,609 672,660" fill="none" stroke="#006D65" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="672,660 678.6,648.0 665.4,648.0" fill="#006D65"/>
+<polyline points="770,662 770,611" fill="none" stroke="#006D65" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="770,611 763.4,623.0 776.6,623.0" fill="#006D65"/>
+<rect x="56" y="441" width="333" height="147" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="56" y="457" width="5" height="115" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="78" y="482.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">City event sender</text>
+<text x="78" y="514.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Test Runner locally or</text>
+<text x="78" y="540.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Evaluator during judging.</text>
+<text x="78" y="566.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Authenticated events.</text>
+<rect x="56" y="638" width="333" height="147" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="56" y="654" width="5" height="115" rx="2" fill="#624098" stroke="none" stroke-width="1.5"/>
+<text x="78" y="679.0" font-size="24" fill="#624098" font-weight="700" text-anchor="start">Web browsers</text>
+<text x="78" y="711.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Admins and bank officers</text>
+<text x="78" y="737.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">use HTTPS and a session</text>
+<text x="78" y="763.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">cookie on the same site.</text>
+<polyline points="389,510 508,510" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="508,510 496.0,503.4 496.0,516.6" fill="#537486"/>
+<polyline points="389,711 438,711 438,572 508,572" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="508,572 496.0,565.4 496.0,578.6" fill="#537486"/>
+<rect x="1050" y="441" width="334" height="147" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="1050" y="457" width="5" height="115" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="1072" y="482.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">City API</text>
+<text x="1072" y="514.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Look up transfers, send</text>
+<text x="1072" y="540.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">actions and close cases.</text>
+<text x="1072" y="566.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Use the configured key.</text>
+<rect x="1050" y="638" width="334" height="147" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<rect x="1050" y="654" width="5" height="115" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="1072" y="679.0" font-size="24" fill="#975206" font-weight="700" text-anchor="start">Model APIs</text>
+<text x="1072" y="711.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Gemini reads text and files.</text>
+<text x="1072" y="737.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Optional Groq fallback for</text>
+<text x="1072" y="763.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">text requests only.</text>
+<polyline points="932,510 1048,510" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1048,510 1036.0,503.4 1036.0,516.6" fill="#537486"/>
+<polyline points="932,572 1002,572 1002,711 1048,711" fill="none" stroke="#975206" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1048,711 1036.0,704.4 1036.0,717.6" fill="#975206"/>
+<rect x="56" y="810" width="1328" height="76" rx="12" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="82" y="857" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start">On restart</text>
+<polyline points="386,828 386,868" fill="none" stroke="#86ADA9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="412" y="856" font-size="21" fill="#FFFFFF" font-weight="400" text-anchor="start">Run migrations, resume unfinished rows and fetch events missed while the service was down.</text>
+</g></svg>

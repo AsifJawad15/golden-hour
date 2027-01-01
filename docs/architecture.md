@@ -1,5 +1,7 @@
 # Architecture
 
+[Illustrated system guide](diagrams/README.md) · [All 11 diagrams in one PDF](diagrams/visual/golden-hour.pdf)
+
 Golden Hour is middleware between five banks and their customers. It reads every message,
 works out what happened, follows stolen money across banks, asks the right bank to freeze it
 under the right document, and records why. Nobody has to click anything.

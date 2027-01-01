@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">What does the caller need?</title><desc id="desc">The model reads Bangla, Banglish and English. Code checks the extracted details and chooses a workflow.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">MESSAGE ROUTING</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">02</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">What does the caller need?</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">The model reads Bangla, Banglish and English. Code checks the extracted details and chooses a workflow.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/infrastructure/llm/reader.py    /    llm/checks.py    /    application/handler.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    03 OF 11</text>
+<text x="56" y="224" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">INPUT</text>
+<text x="453" y="224" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">READ AND VALIDATE</text>
+<text x="943" y="224" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">ROUTE BY INTENT</text>
+<rect x="56" y="248" width="330" height="134" rx="14" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="78" y="296.0" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">Customer message</text>
+<text x="78" y="328.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">Text, payment reference,</text>
+<text x="78" y="354.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">amount or a short reply.</text>
+<rect x="56" y="426" width="330" height="155" rx="14" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="78" y="471.0" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">PDF attachment</text>
+<text x="78" y="503.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">Use the text layer when</text>
+<text x="78" y="529.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">sufficient. Send scans for</text>
+<text x="78" y="555.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">visual reading.</text>
+<rect x="453" y="248" width="411" height="162" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<rect x="453" y="264" width="5" height="130" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="475" y="296.5" font-size="24" fill="#975206" font-weight="700" text-anchor="start">Structured model output</text>
+<text x="475" y="328.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Extract intent, IDs, amounts</text>
+<text x="475" y="354.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and a summary. The reader</text>
+<text x="475" y="380.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">cannot call a bank.</text>
+<rect x="453" y="478" width="411" height="175" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="453" y="494" width="5" height="143" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="475" y="519.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">Check the evidence</text>
+<text x="475" y="551.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Compare the extracted fields</text>
+<text x="475" y="577.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">with the source where possible.</text>
+<text x="475" y="603.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Remove unsupported claims</text>
+<text x="475" y="629.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and record a warning.</text>
+<polyline points="386,315 451,315" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="451,315 439.0,308.4 439.0,321.6" fill="#537486"/>
+<polyline points="386,501 418,501 418,360 451,360" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="451,360 439.0,353.4 439.0,366.6" fill="#537486"/>
+<polyline points="658,410 658,476" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="658,476 664.6,464.0 651.4,464.0" fill="#537486"/>
+<rect x="56" y="700" width="808" height="164" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="716" width="5" height="132" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="78" y="763.0" font-size="24" fill="#975206" font-weight="700" text-anchor="start">When a model is unavailable</text>
+<text x="78" y="795.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Try the next available model. If none answers in time, use fixed rules</text>
+<text x="78" y="821.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">with lower confidence. Preserve the uncertainty in the case record.</text>
+<polyline points="658,700 658,655" fill="none" stroke="#975206" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<polygon points="658,655 651.4,667.0 664.6,667.0" fill="#975206"/>
+<polyline points="864,565 904,565" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="904,303 904,809" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="904,303.0 941,303.0" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="941,303.0 929.0,296.4 929.0,309.6" fill="#215EA2"/>
+<rect x="943" y="248.0" width="441" height="110" rx="14" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="943" y="264.0" width="5" height="78" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="965" y="297.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">Theft or dispute</text>
+<text x="965" y="329.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Find and trace the payment.</text>
+<polyline points="904,429.5 941,429.5" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="941,429.5 929.0,422.9 929.0,436.1" fill="#215EA2"/>
+<rect x="943" y="374.5" width="441" height="110" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="943" y="390.5" width="5" height="78" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="965" y="424.0" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">Release request</text>
+<text x="965" y="456.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Verify the source of the funds.</text>
+<polyline points="904,556.0 941,556.0" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="941,556.0 929.0,549.4 929.0,562.6" fill="#215EA2"/>
+<rect x="943" y="501.0" width="441" height="110" rx="14" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<rect x="943" y="517.0" width="5" height="78" rx="2" fill="#A13733" stroke="none" stroke-width="1.5"/>
+<text x="965" y="550.5" font-size="24" fill="#A13733" font-weight="700" text-anchor="start">Another person&#x27;s account</text>
+<text x="965" y="582.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Check identity before disclosure.</text>
+<polyline points="904,682.5 941,682.5" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="941,682.5 929.0,675.9 929.0,689.1" fill="#215EA2"/>
+<rect x="943" y="627.5" width="441" height="110" rx="14" fill="#F1ECFB" stroke="none" stroke-width="1.5"/>
+<rect x="943" y="643.5" width="5" height="78" rx="2" fill="#624098" stroke="none" stroke-width="1.5"/>
+<text x="965" y="677.0" font-size="24" fill="#624098" font-weight="700" text-anchor="start">Banking question</text>
+<text x="965" y="709.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Use bank documents and notices.</text>
+<polyline points="904,809.0 941,809.0" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="941,809.0 929.0,802.4 929.0,815.6" fill="#215EA2"/>
+<rect x="943" y="754.0" width="441" height="110" rx="14" fill="#E9F0F3" stroke="none" stroke-width="1.5"/>
+<rect x="943" y="770.0" width="5" height="78" rx="2" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="965" y="803.5" font-size="24" fill="#102D42" font-weight="700" text-anchor="start">Thanks or spam</text>
+<text x="965" y="835.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Send a short, fixed response.</text>
+</g></svg>

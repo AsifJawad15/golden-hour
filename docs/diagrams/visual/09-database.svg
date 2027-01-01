@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">How a case can be reconstructed</title><desc id="desc">The database keeps both the evidence and the decisions. This map groups the 21 tables by their role.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">POSTGRESQL</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">09</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">How a case can be reconstructed</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">The database keeps both the evidence and the decisions. This map groups the 21 tables by their role.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/infrastructure/db/tables.py    /    backend/migrations    /    backend/app/api/case_detail.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    10 OF 11</text>
+<rect x="56" y="216" width="390" height="130" rx="14" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="78" y="262.0" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">runs</text>
+<text x="78" y="294.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">One local run ID separates</text>
+<text x="78" y="320.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">the city&#x27;s events and cases.</text>
+<rect x="524" y="216" width="390" height="130" rx="14" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="546" y="262.0" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">cases</text>
+<text x="546" y="294.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">Each case records its status,</text>
+<text x="546" y="320.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">score and final outcome.</text>
+<rect x="992" y="216" width="392" height="130" rx="14" fill="#624098" stroke="none" stroke-width="1.5"/>
+<text x="1014" y="262.0" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">bank_tenants</text>
+<text x="1014" y="294.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">Approval and suspension</text>
+<text x="1014" y="320.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">define the bank&#x27;s access.</text>
+<polyline points="446,281 522,281" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="522,281 510.0,274.4 510.0,287.6" fill="#537486"/>
+<polyline points="642,346 642,396" fill="none" stroke="#006D65" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="642,396 648.6,384.0 635.4,384.0" fill="#006D65"/>
+<polyline points="250,346 250,396" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="250,396 256.6,384.0 243.4,384.0" fill="#215EA2"/>
+<polyline points="1188,346 1188,396" fill="none" stroke="#624098" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1188,396 1194.6,384.0 1181.4,384.0" fill="#624098"/>
+<text x="266" y="379" font-size="17" fill="#215EA2" font-weight="700" text-anchor="start">Within a run</text>
+<text x="659" y="379" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">Linked to a case</text>
+<text x="1204" y="379" font-size="17" fill="#624098" font-weight="700" text-anchor="start">Portal activity</text>
+<rect x="56" y="398" width="390" height="388" rx="14" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<text x="78" y="441.5" font-size="21" fill="#215EA2" font-weight="700" text-anchor="start">inbox_events</text>
+<text x="78" y="466.5" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Event number, payload hash and state</text>
+<text x="78" y="538.5" font-size="21" fill="#215EA2" font-weight="700" text-anchor="start">messages</text>
+<text x="78" y="563.5" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Source text and linked case, if known</text>
+<polyline points="78,495.0 424,495.0" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<text x="78" y="635.5" font-size="21" fill="#215EA2" font-weight="700" text-anchor="start">bank_documents</text>
+<text x="78" y="660.5" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Base rules and changes for a run</text>
+<polyline points="78,592.0 424,592.0" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<text x="78" y="732.5" font-size="21" fill="#215EA2" font-weight="700" text-anchor="start">document_withdrawals</text>
+<text x="78" y="757.5" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Rules removed during the run</text>
+<polyline points="78,689.0 424,689.0" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<rect x="470" y="398" width="500" height="388" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<text x="492" y="431.8" font-size="21" fill="#006D65" font-weight="700" text-anchor="start">case_steps  /  evidence</text>
+<text x="492" y="456.8" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Ordered reasons, actions and supporting material</text>
+<text x="492" y="509.4" font-size="21" fill="#006D65" font-weight="700" text-anchor="start">case_accounts  /  money_hops</text>
+<text x="492" y="534.4" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Account scores and the path of the money</text>
+<polyline points="492,475.6 948,475.6" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<text x="492" y="587.0" font-size="21" fill="#006D65" font-weight="700" text-anchor="start">freezes  /  outbox_actions</text>
+<text x="492" y="612.0" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Holds, request keys and bank replies</text>
+<polyline points="492,553.2 948,553.2" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<text x="492" y="664.6" font-size="21" fill="#006D65" font-weight="700" text-anchor="start">case_banks  /  case_links</text>
+<text x="492" y="689.6" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Who has access and which cases are related</text>
+<polyline points="492,630.8 948,630.8" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<text x="492" y="742.2" font-size="21" fill="#006D65" font-weight="700" text-anchor="start">llm_calls  /  corrections</text>
+<text x="492" y="767.2" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Model usage and feedback from officers</text>
+<polyline points="492,708.4 948,708.4" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<rect x="992" y="398" width="392" height="388" rx="14" fill="#F1ECFB" stroke="none" stroke-width="1.5"/>
+<text x="1014" y="441.5" font-size="21" fill="#624098" font-weight="700" text-anchor="start">users</text>
+<text x="1014" y="466.5" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Officer role and individual access</text>
+<text x="1014" y="538.5" font-size="21" fill="#624098" font-weight="700" text-anchor="start">user_sessions</text>
+<text x="1014" y="563.5" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Session hash and expiry time</text>
+<polyline points="1014,495.0 1362,495.0" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<text x="1014" y="635.5" font-size="21" fill="#624098" font-weight="700" text-anchor="start">notices</text>
+<text x="1014" y="660.5" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Bank-authored answers and updates</text>
+<polyline points="1014,592.0 1362,592.0" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<text x="1014" y="732.5" font-size="21" fill="#624098" font-weight="700" text-anchor="start">audit_entries</text>
+<text x="1014" y="757.5" font-size="18" fill="#334E60" font-weight="400" text-anchor="start">Administrative actions and timestamps</text>
+<polyline points="1014,689.0 1362,689.0" fill="none" stroke="#C7D6DC" stroke-width="1" stroke-linejoin="round"/>
+<rect x="56" y="809" width="1328" height="76" rx="12" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="82" y="856" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start">Read the timeline</text>
+<polyline points="386,827 386,867" fill="none" stroke="#86ADA9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="412" y="855" font-size="21" fill="#FFFFFF" font-weight="400" text-anchor="start">Follow case_steps in order, then match each decision to its evidence and bank result.</text>
+</g></svg>

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">Which rule applies to this request?</title><desc id="desc">A portal notice can change an answer about opening hours. Only an applicable official rule can authorize a freeze.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">BANK RULES</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">05</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">Which rule applies to this request?</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">A portal notice can change an answer about opening hours. Only an applicable official rule can authorize a freeze.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/domain/rulebook.py    /    infrastructure/documents/library.py    /    application/freezing.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    06 OF 11</text>
+<polyline points="336,295 403,295" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="403,295 391.0,288.4 391.0,301.6" fill="#537486"/>
+<polyline points="685,295 752,295" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="752,295 740.0,288.4 740.0,301.6" fill="#537486"/>
+<polyline points="1034,295 1101,295" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1101,295 1089.0,288.4 1089.0,301.6" fill="#537486"/>
+<rect x="56" y="215" width="281" height="164" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="231" width="5" height="132" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="78" y="264.5" font-size="24" fill="#975206" font-weight="700" text-anchor="start">1    Check quotes</text>
+<text x="78" y="296.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Match the extracted</text>
+<text x="78" y="322.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">wording to the original</text>
+<text x="78" y="348.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">bank document.</text>
+<rect x="405" y="215" width="281" height="164" rx="14" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="405" y="231" width="5" height="132" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="427" y="264.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">2    Check issuer</text>
+<text x="427" y="296.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Accept the five banks</text>
+<text x="427" y="322.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and the City Banking</text>
+<text x="427" y="348.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Office within scope.</text>
+<rect x="754" y="215" width="281" height="164" rx="14" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="754" y="231" width="5" height="132" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="776" y="264.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">3    Check dates</text>
+<text x="776" y="296.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Exclude future,</text>
+<text x="776" y="322.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">replaced or withdrawn</text>
+<text x="776" y="348.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">provisions.</text>
+<rect x="1103" y="215" width="281" height="164" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="1103" y="231" width="5" height="132" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="1125" y="264.5" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">4    Resolve ties</text>
+<text x="1125" y="296.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">A circular takes priority</text>
+<text x="1125" y="322.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">over a manual. Then</text>
+<text x="1125" y="348.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">use the later date.</text>
+<text x="56" y="420" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">EXAMPLES FROM THE BANK MANUALS</text>
+<text x="1384" y="420" font-size="19" fill="#516B79" font-weight="400" text-anchor="end">A new circular can replace one provision.</text>
+<rect x="56" y="440" width="1328" height="56" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="75" y="475.0" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start">BANK</text>
+<text x="250" y="475.0" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start">CONDITION</text>
+<text x="677" y="475.0" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start">WHAT THE WORKFLOW REQUESTS</text>
+<rect x="56" y="496" width="1328" height="56" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="75" y="531.0" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">BCB</text>
+<text x="250" y="531.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">More than 100,000 taka</text>
+<text x="677" y="531.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Get approval. Submit one request per account.</text>
+<rect x="56" y="552" width="1328" height="56" rx="0" fill="#EDF3F5" stroke="none" stroke-width="1.5"/>
+<text x="75" y="587.0" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">DOEL</text>
+<text x="250" y="587.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">50,000 taka per request</text>
+<text x="677" y="587.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Split requests only under the bank&#x27;s per-request cap.</text>
+<rect x="56" y="608" width="1328" height="56" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="75" y="643.0" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">NEON</text>
+<text x="250" y="643.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">More than 25,000 taka</text>
+<text x="677" y="643.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Seek the police report. Use a temporary hold if eligible.</text>
+<rect x="56" y="664" width="1328" height="56" rx="0" fill="#EDF3F5" stroke="none" stroke-width="1.5"/>
+<text x="75" y="699.0" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">OHB</text>
+<text x="250" y="699.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">23:30 to 06:00</text>
+<text x="677" y="699.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Use the NIGHT channel and include the account check.</text>
+<rect x="56" y="720" width="1328" height="56" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="75" y="755.0" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">SKY</text>
+<text x="250" y="755.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Limited account history</text>
+<text x="677" y="755.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Supply the trace and a statement from the caller.</text>
+<polyline points="56,776 1384,776" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="56" y="810" width="1328" height="76" rx="12" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="82" y="857" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start">When a rule changes</text>
+<polyline points="386,828 386,868" fill="none" stroke="#86ADA9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="412" y="856" font-size="21" fill="#FFFFFF" font-weight="400" text-anchor="start">Recheck affected holds. Retry a rejected request only if its basis or proof changes.</text>
+</g></svg>

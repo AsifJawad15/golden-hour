@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">When is a freeze justified?</title><desc id="desc">A score belongs to one account. A report starts an investigation, but does not by itself authorize a freeze.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">THEFT DECISION</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">03</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">When is a freeze justified?</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">A score belongs to one account. A report starts an investigation, but does not by itself authorize a freeze.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/application/theft_case.py    /    domain/signals.py    /    application/freezing.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    04 OF 11</text>
+<polyline points="456,295 516,295" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="516,295 504.0,288.4 504.0,301.6" fill="#537486"/>
+<polyline points="920,295 980,295" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="980,295 968.0,288.4 968.0,301.6" fill="#537486"/>
+<rect x="56" y="215" width="400" height="156" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="56" y="231" width="5" height="124" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="78" y="260.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">1    Identify the payment</text>
+<text x="78" y="292.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Match a reference or a unique fit.</text>
+<text x="78" y="318.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">If several payments fit, ask the</text>
+<text x="78" y="344.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">caller for the transaction ID.</text>
+<rect x="518" y="215" width="402" height="156" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="518" y="231" width="5" height="124" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="540" y="260.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">2    Follow each transfer</text>
+<text x="540" y="292.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Group reports about the same</text>
+<text x="540" y="318.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">payment. Link separate cases</text>
+<text x="540" y="344.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">that share a suspect.</text>
+<rect x="982" y="215" width="402" height="156" rx="14" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1004" y="260.5" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">3    Score each account</text>
+<text x="1004" y="292.5" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">Add signed reasons. A model&#x27;s</text>
+<text x="1004" y="318.5" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">view of the story can shift the</text>
+<text x="1004" y="344.5" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">score by at most 15 points.</text>
+<rect x="56" y="403" width="648" height="132" rx="14" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="419" width="5" height="100" rx="2" fill="#A13733" stroke="none" stroke-width="1.5"/>
+<text x="78" y="450.0" font-size="24" fill="#A13733" font-weight="700" text-anchor="start">Evidence supporting theft</text>
+<text x="78" y="482.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">New payer, unusual amount, rapid onward payments,</text>
+<text x="78" y="508.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">many unfamiliar recipients or independent victims.</text>
+<rect x="728" y="403" width="656" height="132" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="728" y="419" width="5" height="100" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="750" y="450.0" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">Evidence against theft</text>
+<text x="750" y="482.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">A previous relationship, steady trade, a legitimate</text>
+<text x="750" y="508.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">agent or a regular payment can lower the score.</text>
+<text x="56" y="577" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">DECISION BANDS</text>
+<text x="270" y="577" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">A goods dispute without a clear suspect goes to clarification before any freeze.</text>
+<rect x="56" y="600" width="411" height="184" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<text x="80" y="635" font-size="18" fill="#006D65" font-weight="700" text-anchor="start">LOW    /    0 - 34</text>
+<text x="80" y="677" font-size="25" fill="#102D42" font-weight="700" text-anchor="start">Do not start a freeze</text>
+<text x="80" y="711" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">At 23 to 34, ask for details unless</text>
+<text x="80" y="736" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">the account is protected. Explain</text>
+<text x="80" y="761" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">a refusal if evidence stays weak.</text>
+<rect x="485" y="600" width="466" height="184" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<text x="509" y="635" font-size="18" fill="#975206" font-weight="700" text-anchor="start">MIDDLE    /    35 - 64</text>
+<text x="509" y="677" font-size="25" fill="#102D42" font-weight="700" text-anchor="start">Protect and investigate</text>
+<text x="509" y="711" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">If rules allow, hold the traced amount.</text>
+<text x="509" y="736" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Ask how it happened. Lift a mistaken</text>
+<text x="509" y="761" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">hold when the evidence changes.</text>
+<rect x="969" y="600" width="415" height="184" rx="14" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<text x="993" y="635" font-size="18" fill="#A13733" font-weight="700" text-anchor="start">HIGH    /    65+</text>
+<text x="993" y="677" font-size="25" fill="#102D42" font-weight="700" text-anchor="start">Request a targeted freeze</text>
+<text x="993" y="711" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Apply the bank&#x27;s evidence rules.</text>
+<text x="993" y="736" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Limit the request to stolen funds</text>
+<text x="993" y="761" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">still at that account.</text>
+<rect x="56" y="810" width="1328" height="76" rx="12" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="82" y="857" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start">Reassess on new facts</text>
+<polyline points="386,828 386,868" fill="none" stroke="#86ADA9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="412" y="856" font-size="21" fill="#FFFFFF" font-weight="400" text-anchor="start">A model opinion alone cannot lift an existing hold if the payment facts still justify it.</text>
+</g></svg>

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">Acknowledge the event before processing it</title><desc id="desc">For a normal event, HTTP 200 means the inbox has a durable copy. The case may still be waiting for a worker.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">EVENT INTAKE</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">01</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">Acknowledge the event before processing it</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">For a normal event, HTTP 200 means the inbox has a durable copy. The case may still be waiting for a worker.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/api/events.py    /    workers/inbox_store.py    /    workers/inbox.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    02 OF 11</text>
+<rect x="56" y="213" width="196" height="54" rx="10" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="154" y="248" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">Byte City</text>
+<polyline points="154,267 154,635" fill="none" stroke="#9AB2BE" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<rect x="389" y="213" width="196" height="54" rx="10" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="487" y="248" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">POST /events</text>
+<polyline points="487,267 487,635" fill="none" stroke="#9AB2BE" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<rect x="760" y="213" width="196" height="54" rx="10" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="858" y="248" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">PostgreSQL</text>
+<polyline points="858,267 858,635" fill="none" stroke="#9AB2BE" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<rect x="1149" y="213" width="196" height="54" rx="10" fill="#624098" stroke="none" stroke-width="1.5"/>
+<text x="1247" y="248" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">Inbox worker</text>
+<polyline points="1247,267 1247,635" fill="none" stroke="#9AB2BE" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<polyline points="154,326 487,326" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="487,326 475.0,319.4 475.0,332.6" fill="#215EA2"/>
+<text x="320.5" y="313" font-size="20" fill="#215EA2" font-weight="700" text-anchor="middle">1   Send run ID + event no.</text>
+<polyline points="487,390 858,390" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="858,390 846.0,383.4 846.0,396.6" fill="#215EA2"/>
+<text x="672.5" y="377" font-size="20" fill="#215EA2" font-weight="700" text-anchor="middle">2   Check key and mask phones</text>
+<polyline points="858,456 487,456" fill="none" stroke="#006D65" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<polygon points="487,456 499.0,462.6 499.0,449.4" fill="#006D65"/>
+<text x="672.5" y="443" font-size="20" fill="#006D65" font-weight="700" text-anchor="middle">3   Save or identify duplicate</text>
+<polyline points="487,524 154,524" fill="none" stroke="#006D65" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<polygon points="154,524 166.0,530.6 166.0,517.4" fill="#006D65"/>
+<text x="320.5" y="511" font-size="20" fill="#006D65" font-weight="700" text-anchor="middle">4   HTTP 200 within 5 s</text>
+<polyline points="858,585 1247,585" fill="none" stroke="#624098" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1247,585 1235.0,578.4 1235.0,591.6" fill="#624098"/>
+<text x="1052.5" y="572" font-size="20" fill="#624098" font-weight="700" text-anchor="middle">5   Read pending events</text>
+<rect x="935" y="305" width="449" height="157" rx="14" fill="#E9F0F3" stroke="none" stroke-width="1.5"/>
+<rect x="935" y="321" width="5" height="125" rx="2" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="957" y="351.0" font-size="24" fill="#102D42" font-weight="700" text-anchor="start">Duplicate or new run?</text>
+<text x="957" y="383.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Same number and identical content</text>
+<text x="957" y="409.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">means no second job. Changed content</text>
+<text x="957" y="435.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">under a reused run ID starts a new run.</text>
+<rect x="138" y="586" width="605" height="38" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<text x="154" y="612" font-size="19" fill="#516B79" font-weight="400" text-anchor="start">Byte City can send more events while the worker processes this one.</text>
+<rect x="56" y="652" width="425" height="136" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="668" width="5" height="104" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="78" y="701.0" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">DONE</text>
+<text x="78" y="733.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">The case workflow handled</text>
+<text x="78" y="759.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">the event successfully.</text>
+<rect x="507" y="652" width="425" height="136" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<rect x="507" y="668" width="5" height="104" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="529" y="701.0" font-size="24" fill="#975206" font-weight="700" text-anchor="start">PENDING</text>
+<text x="529" y="733.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">An early result may wait up to</text>
+<text x="529" y="759.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">10 city minutes for its action.</text>
+<rect x="959" y="652" width="425" height="136" rx="14" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<rect x="959" y="668" width="5" height="104" rx="2" fill="#A13733" stroke="none" stroke-width="1.5"/>
+<text x="981" y="701.0" font-size="24" fill="#A13733" font-weight="700" text-anchor="start">FAILED</text>
+<text x="981" y="733.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Show failures to admins. Allow up to</text>
+<text x="981" y="759.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">3 attempts, or 10 for BANK_JOINED.</text>
+<rect x="56" y="813" width="1328" height="76" rx="12" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="82" y="860" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start">After a restart</text>
+<polyline points="386,831 386,871" fill="none" stroke="#86ADA9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="412" y="859" font-size="21" fill="#FFFFFF" font-weight="400" text-anchor="start">Resume unfinished work and fetch missing events from the city inbox.</text>
+</g></svg>

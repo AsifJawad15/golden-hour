@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">What if the bank never answers?</title><desc id="desc">Save each action before sending it. A timeout leaves the result unknown, so check what happened before retrying.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">ACTION DELIVERY</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">06</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">What if the bank never answers?</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">Save each action before sending it. A timeout leaves the result unknown, so check what happened before retrying.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/workers/outbox.py    /    infrastructure/db/tables.py    /    application/freezing.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    07 OF 11</text>
+<text x="56" y="226" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">NORMAL DELIVERY</text>
+<polyline points="349,319 399,319" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="399,319 387.0,312.4 387.0,325.6" fill="#537486"/>
+<polyline points="694,319 744,319" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="744,319 732.0,312.4 732.0,325.6" fill="#537486"/>
+<polyline points="1039,319 1089,319" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1089,319 1077.0,312.4 1077.0,325.6" fill="#537486"/>
+<rect x="56" y="250" width="293" height="138" rx="14" fill="#E9F0F3" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="266" width="5" height="106" rx="2" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="78" y="300.0" font-size="24" fill="#102D42" font-weight="700" text-anchor="start">QUEUED</text>
+<text x="78" y="332.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Save the decision and</text>
+<text x="78" y="358.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">action in one transaction.</text>
+<rect x="401" y="250" width="293" height="138" rx="14" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="401" y="266" width="5" height="106" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="423" y="300.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">Send request</text>
+<text x="423" y="332.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Mark SENDING on the</text>
+<text x="423" y="358.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">row. Use its stable key.</text>
+<rect x="746" y="250" width="293" height="138" rx="14" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="746" y="266" width="5" height="106" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="768" y="300.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">STARTED</text>
+<text x="768" y="332.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">The city accepted it.</text>
+<text x="768" y="358.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Wait for the result.</text>
+<rect x="1091" y="250" width="293" height="138" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="1091" y="266" width="5" height="106" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="1113" y="300.0" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">DONE</text>
+<text x="1113" y="332.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Record the result, even</text>
+<text x="1113" y="358.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">when the bank says no.</text>
+<polyline points="548,388 548,433 254,433" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="548,433 1182,433" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="254,433 254,473" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="254,473 260.6,461.0 247.4,461.0" fill="#537486"/>
+<polyline points="720,433 720,473" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="720,473 726.6,461.0 713.4,461.0" fill="#537486"/>
+<polyline points="1182,433 1182,473" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1182,473 1188.6,461.0 1175.4,461.0" fill="#537486"/>
+<circle cx="548" cy="433" r="5" fill="#537486"/>
+<rect x="56" y="475" width="396" height="143" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="56" y="491" width="5" height="111" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="78" y="527.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">503   /   Still queued</text>
+<text x="78" y="559.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">The bank is down. Wait and</text>
+<text x="78" y="585.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">try again with the same key.</text>
+<rect x="487" y="475" width="465" height="143" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<rect x="487" y="491" width="5" height="111" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="509" y="527.5" font-size="24" fill="#975206" font-weight="700" text-anchor="start">504 or crash   /   UNKNOWN</text>
+<text x="509" y="559.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">The request may have succeeded.</text>
+<text x="509" y="585.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Check the city&#x27;s case record first.</text>
+<rect x="987" y="475" width="397" height="143" rx="14" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<rect x="987" y="491" width="5" height="111" rx="2" fill="#A13733" stroke="none" stroke-width="1.5"/>
+<text x="1009" y="527.5" font-size="24" fill="#A13733" font-weight="700" text-anchor="start">Final refusal   /   FAILED</text>
+<text x="1009" y="559.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Record the reason. Stop if the</text>
+<text x="1009" y="585.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">case or the run has ended.</text>
+<polyline points="720,618 720,665" fill="none" stroke="#975206" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="720,665 726.6,653.0 713.4,653.0" fill="#975206"/>
+<rect x="56" y="667" width="396" height="128" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="683" width="5" height="96" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="78" y="712.0" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">Match found</text>
+<text x="78" y="744.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Adopt the action or its result.</text>
+<text x="78" y="770.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Do not send a second freeze.</text>
+<rect x="487" y="667" width="465" height="128" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="487" y="683" width="5" height="96" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="509" y="712.0" font-size="24" fill="#975206" font-weight="700" text-anchor="start">Unresolved freeze</text>
+<text x="509" y="744.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Ask the bank for its list of requests.</text>
+<text x="509" y="770.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Does this freeze already exist?</text>
+<rect x="987" y="667" width="397" height="128" rx="14" fill="#E7F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="987" y="683" width="5" height="96" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="1009" y="712.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">Confirmed absent</text>
+<text x="1009" y="744.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Return to QUEUED. Reuse the</text>
+<text x="1009" y="770.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">original idempotency key.</text>
+<polyline points="487,731 454,731" fill="none" stroke="#006D65" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="454,731 466.0,737.6 466.0,724.4" fill="#006D65"/>
+<polyline points="952,731 985,731" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="985,731 973.0,724.4 973.0,737.6" fill="#215EA2"/>
+<rect x="56" y="815" width="1328" height="76" rx="12" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="82" y="862" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start">Other action types</text>
+<polyline points="386,833 386,873" fill="none" stroke="#86ADA9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="412" y="861" font-size="21" fill="#FFFFFF" font-weight="400" text-anchor="start">If no matching city action is found, retry a non-freeze request with the original key.</text>
+</g></svg>

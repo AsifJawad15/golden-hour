@@ -1,29 +1,62 @@
-"""Builds README.md (what GitHub shows) from the .mmd files. Run it after changing a diagram."""
+"""Build the GitHub guide from the image files and the original Mermaid diagrams."""
 
 from pathlib import Path
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent
 PAGES = {
-    "00-full-system": ("The whole system", "Everything on one page. The numbers 1 to 8 match the diagrams below. Orange is work done by a language model, blue is plain code, green is stored data."),
-    "01-event-intake": ("1. Taking an event in", "We store first and answer at once. The same event twice does nothing, and a restart loses nothing."),
-    "02-understand-message": ("2. Understanding a message", "The model only reads. Code checks that every id and amount really stands in the message."),
-    "03-theft-decision": ("3 and 4. Deciding about a theft", "Evidence for and against adds up. When unsure we freeze first, because a freeze can be undone and lost money can't."),
-    "04-follow-the-money": ("4. Following the money: an example", "Only stolen money is frozen, never a whole account. At an honest shop the trail ends."),
-    "05-bank-rules": ("5. Finding the right bank rule", "Old, replaced and invented documents are set aside, each with a reason."),
-    "06-act-safely": ("6. Acting when a bank may not answer", "No answer is neither yes nor no. We ask the bank before sending a freeze twice."),
-    "07-release-request": ("Giving frozen money back", "Owning the account is not enough. The records must support the story."),
-    "08-who-sees-what": ("8. Who sees what", "Checked on the server at every request, so suspending a bank works at once."),
-    "09-database": ("What we store", "Postgres is the only memory. Everything needed to explain a case is here."),
-    "10-deployment": ("Where it runs", "One container and one database."),
+    "00-full-system": "System overview",
+    "01-event-intake": "Event intake and duplicate handling",
+    "02-understand-message": "Message and PDF interpretation",
+    "03-theft-decision": "Evidence and freeze decisions",
+    "04-follow-the-money": "An 85,000 taka transfer across three banks",
+    "05-bank-rules": "Choosing the applicable bank rule",
+    "06-act-safely": "Timeouts and safe retries",
+    "07-release-request": "Deciding whether to release funds",
+    "08-who-sees-what": "Who sees a shared case",
+    "09-database": "PostgreSQL records and relationships",
+    "10-deployment": "Deployment and recovery",
 }
 
 
 def main() -> None:
-    """Write one Markdown page with a heading, one sentence and the drawing for each diagram."""
-    parts = ["# Diagrams\n\nStart with the whole system, then open the part you want to understand.\n"]
-    for name, (title, sentence) in PAGES.items():
-        drawing = (HERE / f"{name}.mmd").read_text(encoding="utf-8").strip()
-        parts.append(f"## {title}\n\n{sentence}\n\n```mermaid\n{drawing}\n```\n")
+    """Show readable illustrations first, with each detailed flow available on demand."""
+    parts = [
+        "# Golden Hour system diagrams\n",
+        (
+            "Follow a report from the first message to a bank decision. "
+            "For a short walkthrough, open the [system map](visual/00-full-system.svg), "
+            "the [money trail](visual/04-follow-the-money.svg) and "
+            "the [shared case](visual/08-who-sees-what.svg).\n"
+        ),
+        (
+            "**[Open the complete 11-page PDF](visual/golden-hour.pdf)** "
+            " · [Image files](visual/) · [Architecture notes](../architecture.md)\n"
+        ),
+        "| View | Diagram | Files |",
+        "| --- | --- | --- |",
+    ]
+    for stem, title in PAGES.items():
+        parts.append(
+            f"| {stem[:2]} | [{title}](#{stem}) | [SVG](visual/{stem}.svg) · "
+            f"[PNG](visual/{stem}.png) · [Mermaid]({stem}.mmd) |"
+        )
+    for stem, title in PAGES.items():
+        diagram = (HERE / f"{stem}.mmd").read_text(encoding="utf-8").strip()
+        parts.append(
+            f'\n<a id="{stem}"></a>\n\n## {stem[:2]} · {title}\n\n'
+            f"[![{title}](visual/{stem}.svg)](visual/{stem}.png)\n\n"
+            f"<details>\n<summary>Detailed Mermaid diagram</summary>\n\n"
+            f"```mermaid\n{diagram}\n```\n\n</details>\n"
+        )
+    parts.append(
+        "## Updating the diagrams\n\n"
+        "The `.mmd` files describe the detailed flows. The page layouts and examples "
+        "are maintained separately in [visuals.py](visuals.py). Update both when a flow "
+        "changes. Use Python 3.10 or newer and run these commands from the repository root. "
+        "The drawing libraries are for documentation only.\n\n"
+        "```sh\npython -m pip install reportlab PyMuPDF\n"
+        "python docs/diagrams/visuals.py\npython docs/diagrams/build.py\n```\n"
+    )
     (HERE / "README.md").write_text("\n".join(parts), encoding="utf-8", newline="\n")
 
 

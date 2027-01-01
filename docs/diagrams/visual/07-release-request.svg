@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">Should the hold be lifted?</title><desc id="desc">Ownership establishes who is asking. Payment history, supporting documents and bank policy determine the outcome.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">RELEASE REQUESTS</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">07</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">Should the hold be lifted?</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">Ownership establishes who is asking. Payment history, supporting documents and bank policy determine the outcome.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/domain/access.py    /    domain/release.py    /    application/release_case.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    08 OF 11</text>
+<rect x="56" y="217" width="377" height="149" rx="14" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="78" y="259.0" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">1    Check identity</text>
+<text x="78" y="291.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">For another person&#x27;s account,</text>
+<text x="78" y="317.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">check a code and recent activity.</text>
+<text x="78" y="343.0" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">If verification fails, share nothing.</text>
+<rect x="480" y="217" width="414" height="149" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="480" y="233" width="5" height="117" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="502" y="259.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">2    Find the frozen payment</text>
+<text x="502" y="291.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Ask how the money was earned.</text>
+<text x="502" y="317.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Compare the caller&#x27;s own words</text>
+<text x="502" y="343.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">with the transfer memo.</text>
+<rect x="941" y="217" width="443" height="149" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="941" y="233" width="5" height="117" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="963" y="259.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">3    Weigh the evidence</text>
+<text x="963" y="291.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Add the reasons for and against</text>
+<text x="963" y="317.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">release. Keep the explanation</text>
+<text x="963" y="343.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">with the decision.</text>
+<polyline points="433,291 478,291" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="478,291 466.0,284.4 466.0,297.6" fill="#537486"/>
+<polyline points="894,291 939,291" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="939,291 927.0,284.4 927.0,297.6" fill="#537486"/>
+<text x="56" y="403" font-size="21" fill="#A13733" font-weight="700" text-anchor="start">SIM change within 72 hours? A one-time code alone cannot establish identity.</text>
+<text x="56" y="457" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">EXAMPLES SUPPORTING RELEASE</text>
+<text x="735" y="457" font-size="17" fill="#A13733" font-weight="700" text-anchor="start">EXAMPLES AGAINST RELEASE</text>
+<rect x="56" y="478" width="649" height="52" rx="8" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<text x="79" y="512" font-size="23" fill="#006D65" font-weight="700" text-anchor="start">+45</text>
+<text x="158" y="511" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Steady trade and a payment of the usual size</text>
+<rect x="56" y="537" width="649" height="52" rx="8" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<text x="79" y="571" font-size="23" fill="#006D65" font-weight="700" text-anchor="start">+40</text>
+<text x="158" y="570" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">The payer paid in at least two earlier months</text>
+<rect x="56" y="596" width="649" height="52" rx="8" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<text x="79" y="630" font-size="23" fill="#006D65" font-weight="700" text-anchor="start">+50</text>
+<text x="158" y="629" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">An invoice or payslip matches the exact amount</text>
+<rect x="735" y="478" width="649" height="52" rx="8" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<text x="758" y="512" font-size="23" fill="#A13733" font-weight="700" text-anchor="start">-50</text>
+<text x="837" y="511" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Strong evidence of theft</text>
+<rect x="735" y="537" width="649" height="52" rx="8" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<text x="758" y="571" font-size="23" fill="#A13733" font-weight="700" text-anchor="start">-25</text>
+<text x="837" y="570" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">The payer reported this payment as stolen</text>
+<rect x="735" y="596" width="649" height="52" rx="8" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<text x="758" y="630" font-size="23" fill="#A13733" font-weight="700" text-anchor="start">-30</text>
+<text x="837" y="629" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">The document names another sum or transfer</text>
+<polyline points="56,681 1384,681" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="718" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">DECISION</text>
+<text x="204" y="718" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">A transfer receipt alone does not establish why the payment was made.</text>
+<rect x="56" y="744" width="425" height="136" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="760" width="5" height="104" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="78" y="793.0" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">30 points or more</text>
+<text x="78" y="825.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Check the bank&#x27;s release rule.</text>
+<text x="78" y="851.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Lift only with the required proof.</text>
+<rect x="507" y="744" width="425" height="136" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<rect x="507" y="760" width="5" height="104" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="529" y="793.0" font-size="24" fill="#975206" font-weight="700" text-anchor="start">Missing evidence</text>
+<text x="529" y="825.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Ask once for a useful document</text>
+<text x="529" y="851.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">if it could change the decision.</text>
+<rect x="959" y="744" width="425" height="136" rx="14" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<rect x="959" y="760" width="5" height="104" rx="2" fill="#A13733" stroke="none" stroke-width="1.5"/>
+<text x="981" y="793.0" font-size="24" fill="#A13733" font-weight="700" text-anchor="start">Evidence against release</text>
+<text x="981" y="825.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Keep the hold. Explain the reason</text>
+<text x="981" y="851.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and what could change it.</text>
+</g></svg>

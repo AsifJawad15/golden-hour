@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">Where did the 85,000 taka go?</title><desc id="desc">A fictional theft across three banks. Each branch accounts for the money that arrived at that account.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">WORKED EXAMPLE</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">04</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">Where did the 85,000 taka go?</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">A fictional theft across three banks. Each branch accounts for the money that arrived at that account.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/domain/tracing.py    /    application/closing.py    /    api/case_detail.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    05 OF 11</text>
+<text x="56" y="223" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">REPORTED TRANSFER</text>
+<text x="503" y="223" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">RECIPIENT ACCOUNTS</text>
+<text x="1020" y="223" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">OUTCOME AT EACH BRANCH</text>
+<rect x="56" y="284" width="337" height="128" rx="14" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="78" y="342.5" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="start">Victim at BCB</text>
+<text x="78" y="374.5" font-size="20" fill="#FFFFFF" font-weight="400" text-anchor="start">85,000 taka reported stolen</text>
+<polyline points="225,412 225,490" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="225,490 231.6,478.0 218.4,478.0" fill="#102D42"/>
+<text x="242" y="461" font-size="21" fill="#102D42" font-weight="700" text-anchor="start">85,000</text>
+<rect x="56" y="492" width="337" height="135" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="56" y="508" width="5" height="103" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="78" y="540.5" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">Account A   /   BCB</text>
+<text x="78" y="572.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Sends 83,000 onward.</text>
+<text x="78" y="598.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Keeps 2,000.</text>
+<polyline points="393,559 448,559 448,312" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="448,312 501,312" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="501,312 489.0,305.4 489.0,318.6" fill="#215EA2"/>
+<circle cx="448" cy="515" r="5" fill="#215EA2"/>
+<polyline points="448,515 501,515" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="501,515 489.0,508.4 489.0,521.6" fill="#215EA2"/>
+<polyline points="448,559 448,714" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="448" cy="559" r="5" fill="#215EA2"/>
+<rect x="503" y="253" width="353" height="119" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="503" y="269" width="5" height="87" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="525" y="307.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">Account B   /   NEON</text>
+<text x="525" y="339.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Receives 50,000</text>
+<rect x="503" y="455" width="353" height="119" rx="14" fill="#FFFFFF" stroke="#C7D6DC" stroke-width="1.5"/>
+<rect x="503" y="471" width="5" height="87" rx="2" fill="#215EA2" stroke="none" stroke-width="1.5"/>
+<text x="525" y="509.0" font-size="24" fill="#215EA2" font-weight="700" text-anchor="start">Account C   /   DOEL</text>
+<text x="525" y="541.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Receives 33,000</text>
+<polyline points="856,312 1018,312" fill="none" stroke="#975206" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1018,312 1006.0,305.4 1006.0,318.6" fill="#975206"/>
+<polyline points="856,515 940,515" fill="none" stroke="#215EA2" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="940" cy="515" r="5" fill="#215EA2"/>
+<polyline points="940,515 940,453 1018,453" fill="none" stroke="#A13733" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1018,453 1006.0,446.4 1006.0,459.6" fill="#A13733"/>
+<polyline points="940,515 940,592 1018,592" fill="none" stroke="#006D65" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1018,592 1006.0,585.4 1006.0,598.6" fill="#006D65"/>
+<polyline points="448,714 1018,714" fill="none" stroke="#006D65" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1018,714 1006.0,707.4 1006.0,720.6" fill="#006D65"/>
+<text x="529" y="699" font-size="19" fill="#006D65" font-weight="700" text-anchor="start">Remaining balance at A</text>
+<rect x="1020" y="250" width="364" height="124" rx="14" fill="#FFF0D7" stroke="none" stroke-width="1.5"/>
+<rect x="1020" y="266" width="5" height="92" rx="2" fill="#975206" stroke="none" stroke-width="1.5"/>
+<text x="1042" y="293.0" font-size="24" fill="#975206" font-weight="700" text-anchor="start">50,000   /   Temporary hold</text>
+<text x="1042" y="325.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Awaiting a copy of the</text>
+<text x="1042" y="351.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">police report.</text>
+<rect x="1020" y="398" width="364" height="110" rx="14" fill="#FDEAE7" stroke="none" stroke-width="1.5"/>
+<rect x="1020" y="414" width="5" height="78" rx="2" fill="#A13733" stroke="none" stroke-width="1.5"/>
+<text x="1042" y="447.5" font-size="24" fill="#A13733" font-weight="700" text-anchor="start">20,000   /   Cashed out</text>
+<text x="1042" y="479.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">No longer in the account.</text>
+<rect x="1020" y="539" width="364" height="106" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="1020" y="555" width="5" height="74" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="1042" y="586.5" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">13,000   /   Frozen at C</text>
+<text x="1042" y="618.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">33,000 less the cash-out.</text>
+<rect x="1020" y="663" width="364" height="103" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="1020" y="679" width="5" height="71" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="1042" y="709.0" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">2,000   /   Frozen at A</text>
+<text x="1042" y="741.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">The part that never left.</text>
+<text x="56" y="790" font-size="19" fill="#516B79" font-weight="400" text-anchor="start">A separate 150 taka grocery purchase uses the owner&#x27;s funds. The merchant is outside the theft trail.</text>
+<rect x="56" y="812" width="1328" height="72" rx="12" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="82" y="858" font-size="30" fill="#FFFFFF" font-weight="700" text-anchor="start">85,000</text>
+<text x="232" y="857" font-size="30" fill="#FFFFFF" font-weight="700" text-anchor="start">=</text>
+<text x="298" y="856" font-size="24" fill="#8FE5D3" font-weight="700" text-anchor="start">15,000 frozen at A + C</text>
+<text x="661" y="856" font-size="24" fill="#FFDA93" font-weight="700" text-anchor="start">50,000 temporary</text>
+<text x="1054" y="856" font-size="24" fill="#FFC4B9" font-weight="700" text-anchor="start">20,000 cashed out</text>
+<text x="601" y="858" font-size="30" fill="#FFFFFF" font-weight="700" text-anchor="start">+</text>
+<text x="982" y="858" font-size="30" fill="#FFFFFF" font-weight="700" text-anchor="start">+</text>
+</g></svg>

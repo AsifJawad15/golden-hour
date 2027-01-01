@@ -1,10 +1,31 @@
-# Diagrams
+# Golden Hour system diagrams
 
-Start with the whole system, then open the part you want to understand.
+Follow a report from the first message to a bank decision. For a short walkthrough, open the [system map](visual/00-full-system.svg), the [money trail](visual/04-follow-the-money.svg) and the [shared case](visual/08-who-sees-what.svg).
 
-## The whole system
+**[Open the complete 11-page PDF](visual/golden-hour.pdf)**  · [Image files](visual/) · [Architecture notes](../architecture.md)
 
-Everything on one page. The numbers 1 to 8 match the diagrams below. Orange is work done by a language model, blue is plain code, green is stored data.
+| View | Diagram | Files |
+| --- | --- | --- |
+| 00 | [System overview](#00-full-system) | [SVG](visual/00-full-system.svg) · [PNG](visual/00-full-system.png) · [Mermaid](00-full-system.mmd) |
+| 01 | [Event intake and duplicate handling](#01-event-intake) | [SVG](visual/01-event-intake.svg) · [PNG](visual/01-event-intake.png) · [Mermaid](01-event-intake.mmd) |
+| 02 | [Message and PDF interpretation](#02-understand-message) | [SVG](visual/02-understand-message.svg) · [PNG](visual/02-understand-message.png) · [Mermaid](02-understand-message.mmd) |
+| 03 | [Evidence and freeze decisions](#03-theft-decision) | [SVG](visual/03-theft-decision.svg) · [PNG](visual/03-theft-decision.png) · [Mermaid](03-theft-decision.mmd) |
+| 04 | [An 85,000 taka transfer across three banks](#04-follow-the-money) | [SVG](visual/04-follow-the-money.svg) · [PNG](visual/04-follow-the-money.png) · [Mermaid](04-follow-the-money.mmd) |
+| 05 | [Choosing the applicable bank rule](#05-bank-rules) | [SVG](visual/05-bank-rules.svg) · [PNG](visual/05-bank-rules.png) · [Mermaid](05-bank-rules.mmd) |
+| 06 | [Timeouts and safe retries](#06-act-safely) | [SVG](visual/06-act-safely.svg) · [PNG](visual/06-act-safely.png) · [Mermaid](06-act-safely.mmd) |
+| 07 | [Deciding whether to release funds](#07-release-request) | [SVG](visual/07-release-request.svg) · [PNG](visual/07-release-request.png) · [Mermaid](07-release-request.mmd) |
+| 08 | [Who sees a shared case](#08-who-sees-what) | [SVG](visual/08-who-sees-what.svg) · [PNG](visual/08-who-sees-what.png) · [Mermaid](08-who-sees-what.mmd) |
+| 09 | [PostgreSQL records and relationships](#09-database) | [SVG](visual/09-database.svg) · [PNG](visual/09-database.png) · [Mermaid](09-database.mmd) |
+| 10 | [Deployment and recovery](#10-deployment) | [SVG](visual/10-deployment.svg) · [PNG](visual/10-deployment.png) · [Mermaid](10-deployment.mmd) |
+
+<a id="00-full-system"></a>
+
+## 00 · System overview
+
+[![System overview](visual/00-full-system.svg)](visual/00-full-system.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 flowchart TB
@@ -116,9 +137,17 @@ flowchart TB
   class ADMIN,PORTAL ui
 ```
 
-## 1. Taking an event in
+</details>
 
-We store first and answer at once. The same event twice does nothing, and a restart loses nothing.
+
+<a id="01-event-intake"></a>
+
+## 01 · Event intake and duplicate handling
+
+[![Event intake and duplicate handling](visual/01-event-intake.svg)](visual/01-event-intake.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 sequenceDiagram
@@ -152,9 +181,17 @@ sequenceDiagram
   Note over W,DB: After a restart: unfinished events run again,<br/>missed events are fetched from the city's inbox.
 ```
 
-## 2. Understanding a message
+</details>
 
-The model only reads. Code checks that every id and amount really stands in the message.
+
+<a id="02-understand-message"></a>
+
+## 02 · Message and PDF interpretation
+
+[![Message and PDF interpretation](visual/02-understand-message.svg)](visual/02-understand-message.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 flowchart LR
@@ -176,9 +213,17 @@ flowchart LR
   class SAFE,DROP,KIND,FIXED,T,R,I,Q,P code
 ```
 
-## 3 and 4. Deciding about a theft
+</details>
 
-Evidence for and against adds up. When unsure we freeze first, because a freeze can be undone and lost money can't.
+
+<a id="03-theft-decision"></a>
+
+## 03 · Evidence and freeze decisions
+
+[![Evidence and freeze decisions](visual/03-theft-decision.svg)](visual/03-theft-decision.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 flowchart TB
@@ -215,9 +260,17 @@ flowchart TB
   class OP,RB ai
 ```
 
-## 4. Following the money: an example
+</details>
 
-Only stolen money is frozen, never a whole account. At an honest shop the trail ends.
+
+<a id="04-follow-the-money"></a>
+
+## 04 · An 85,000 taka transfer across three banks
+
+[![An 85,000 taka transfer across three banks](visual/04-follow-the-money.svg)](visual/04-follow-the-money.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 flowchart LR
@@ -239,9 +292,17 @@ flowchart LR
   class S ok
 ```
 
-## 5. Finding the right bank rule
+</details>
 
-Old, replaced and invented documents are set aside, each with a reason.
+
+<a id="05-bank-rules"></a>
+
+## 05 · Choosing the applicable bank rule
+
+[![Choosing the applicable bank rule](visual/05-bank-rules.svg)](visual/05-bank-rules.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 flowchart TB
@@ -272,9 +333,17 @@ flowchart TB
   class X,CHM ai
 ```
 
-## 6. Acting when a bank may not answer
+</details>
 
-No answer is neither yes nor no. We ask the bank before sending a freeze twice.
+
+<a id="06-act-safely"></a>
+
+## 06 · Timeouts and safe retries
+
+[![Timeouts and safe retries](visual/06-act-safely.svg)](visual/06-act-safely.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 stateDiagram-v2
@@ -300,9 +369,17 @@ stateDiagram-v2
   end note
 ```
 
-## Giving frozen money back
+</details>
 
-Owning the account is not enough. The records must support the story.
+
+<a id="07-release-request"></a>
+
+## 07 · Deciding whether to release funds
+
+[![Deciding whether to release funds](visual/07-release-request.svg)](visual/07-release-request.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 flowchart TB
@@ -327,9 +404,17 @@ flowchart TB
   class G ok
 ```
 
-## 8. Who sees what
+</details>
 
-Checked on the server at every request, so suspending a bank works at once.
+
+<a id="08-who-sees-what"></a>
+
+## 08 · Who sees a shared case
+
+[![Who sees a shared case](visual/08-who-sees-what.svg)](visual/08-who-sees-what.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 flowchart LR
@@ -343,9 +428,17 @@ flowchart LR
   NB["A suspended bank"] -. "the AI still handles its cases" .-> AI["Case workflow"]
 ```
 
-## What we store
+</details>
 
-Postgres is the only memory. Everything needed to explain a case is here.
+
+<a id="09-database"></a>
+
+## 09 · PostgreSQL records and relationships
+
+[![PostgreSQL records and relationships](visual/09-database.svg)](visual/09-database.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 erDiagram
@@ -370,9 +463,17 @@ erDiagram
   RUN |o--o{ BANK_DOCUMENT : "changes in this run only"
 ```
 
-## Where it runs
+</details>
 
-One container and one database.
+
+<a id="10-deployment"></a>
+
+## 10 · Deployment and recovery
+
+[![Deployment and recovery](visual/10-deployment.svg)](visual/10-deployment.png)
+
+<details>
+<summary>Detailed Mermaid diagram</summary>
 
 ```mermaid
 flowchart LR
@@ -390,4 +491,16 @@ flowchart LR
   JUDGE["Judges and officers"] -- "HTTPS" --> APP
   APP --> GEM["Gemini API<br/>two models"]
   APP -. "only when both are busy,<br/>text only" .-> GROQ["Groq API<br/>optional"]
+```
+
+</details>
+
+## Updating the diagrams
+
+The `.mmd` files describe the detailed flows. The page layouts and examples are maintained separately in [visuals.py](visuals.py). Update both when a flow changes. Use Python 3.10 or newer and run these commands from the repository root. The drawing libraries are for documentation only.
+
+```sh
+python -m pip install reportlab PyMuPDF
+python docs/diagrams/visuals.py
+python docs/diagrams/build.py
 ```

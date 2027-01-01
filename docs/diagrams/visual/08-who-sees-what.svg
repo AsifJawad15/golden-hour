@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+<title id="title">Who can see a shared case?</title><desc id="desc">The server checks every request. Two bank officers can follow the same transfer without sharing customer identities.</desc>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<rect x="0" y="0" width="1440" height="960" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="8" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="188" height="8" rx="0" fill="#FFB338" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="50" r="14" fill="#F4A82C"/>
+<rect x="55" y="51" width="34" height="15" rx="0" fill="#FAFCFC" stroke="none" stroke-width="1.5"/>
+<polyline points="53,52 91,52" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="60,59 84,59" fill="none" stroke="#102D42" stroke-width="3" stroke-linejoin="round"/>
+<text x="106" y="57" font-size="20" fill="#102D42" font-weight="700" text-anchor="start">GOLDEN HOUR</text>
+<text x="302" y="57" font-size="16" fill="#516B79" font-weight="700" text-anchor="start"> /    BYTE CITY     /    MISSION 02</text>
+<text x="1298" y="56" font-size="17" fill="#006D65" font-weight="700" text-anchor="end">ACCESS CONTROL</text>
+<rect x="1320" y="29" width="64" height="39" rx="9" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="1352" y="56" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle">08</text>
+<text x="54" y="119" font-size="47" fill="#102D42" font-weight="700" text-anchor="start">Who can see a shared case?</text>
+<text x="56" y="158" font-size="23" fill="#334E60" font-weight="400" text-anchor="start">The server checks every request. Two bank officers can follow the same transfer without sharing customer identities.</text>
+<polyline points="56,185 1384,185" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="56,902 1384,902" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="56" y="935" font-size="15" fill="#006D65" font-weight="700" text-anchor="start">CODE</text>
+<text x="122" y="936" font-size="17" fill="#516B79" font-weight="400" text-anchor="start">backend/app/api/dependencies.py    /    api/visibility.py    /    api/case_detail.py</text>
+<text x="1384" y="936" font-size="15" fill="#516B79" font-weight="700" text-anchor="end">RUET CSE FEST    /    09 OF 11</text>
+<polyline points="345,289 399,289" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="399,289 387.0,282.4 387.0,295.6" fill="#537486"/>
+<polyline points="690,289 744,289" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="744,289 732.0,282.4 732.0,295.6" fill="#537486"/>
+<polyline points="1035,289 1089,289" fill="none" stroke="#537486" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1089,289 1077.0,282.4 1077.0,295.6" fill="#537486"/>
+<rect x="56" y="215" width="293" height="145" rx="14" fill="#E9F0F3" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="231" width="5" height="113" rx="2" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="78" y="268.5" font-size="24" fill="#102D42" font-weight="700" text-anchor="start">Valid session?</text>
+<text x="78" y="300.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">No session or expired</text>
+<text x="78" y="326.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">session returns 401.</text>
+<rect x="401" y="215" width="293" height="145" rx="14" fill="#F1ECFB" stroke="none" stroke-width="1.5"/>
+<rect x="401" y="231" width="5" height="113" rx="2" fill="#624098" stroke="none" stroke-width="1.5"/>
+<text x="423" y="268.5" font-size="24" fill="#624098" font-weight="700" text-anchor="start">Access active?</text>
+<text x="423" y="300.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Pending or suspended</text>
+<text x="423" y="326.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">officers get no cases.</text>
+<rect x="746" y="215" width="293" height="145" rx="14" fill="#F1ECFB" stroke="none" stroke-width="1.5"/>
+<rect x="746" y="231" width="5" height="113" rx="2" fill="#624098" stroke="none" stroke-width="1.5"/>
+<text x="768" y="268.5" font-size="24" fill="#624098" font-weight="700" text-anchor="start">Bank involved?</text>
+<text x="768" y="300.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">If no case_banks entry</text>
+<text x="768" y="326.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">exists, return 404.</text>
+<rect x="1091" y="215" width="293" height="145" rx="14" fill="#DEF4EE" stroke="none" stroke-width="1.5"/>
+<rect x="1091" y="231" width="5" height="113" rx="2" fill="#006D65" stroke="none" stroke-width="1.5"/>
+<text x="1113" y="268.5" font-size="24" fill="#006D65" font-weight="700" text-anchor="start">Filter fields</text>
+<text x="1113" y="300.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Render only what this</text>
+<text x="1113" y="326.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">viewer may see.</text>
+<text x="56" y="412" font-size="17" fill="#006D65" font-weight="700" text-anchor="start">EXAMPLE   /   50,000 TAKA MOVES FROM BCB TO NEON</text>
+<rect x="56" y="441" width="1328" height="69" rx="0" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="75" y="482.5" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start">VIEWER</text>
+<text x="365" y="482.5" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start">BCB ACCOUNT</text>
+<text x="716" y="482.5" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start">NEON ACCOUNT</text>
+<text x="1062" y="482.5" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start">CASE INFORMATION</text>
+<rect x="56" y="510" width="1328" height="69" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="75" y="551.5" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">BCB officer</text>
+<text x="365" y="539.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Own account details</text>
+<text x="365" y="564.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and caller&#x27;s words</text>
+<text x="716" y="539.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Bank and last two digits</text>
+<text x="716" y="564.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">of the account only</text>
+<text x="1062" y="539.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Path, time, amount</text>
+<text x="1062" y="564.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and filtered reasons</text>
+<rect x="56" y="579" width="1328" height="69" rx="0" fill="#EDF3F5" stroke="none" stroke-width="1.5"/>
+<text x="75" y="620.5" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">NEON officer</text>
+<text x="365" y="608.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Bank and last two digits.</text>
+<text x="365" y="633.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">No caller text or names.</text>
+<text x="716" y="608.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Own account details</text>
+<text x="716" y="633.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and bank history</text>
+<text x="1062" y="608.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Path, time, amount</text>
+<text x="1062" y="633.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and filtered reasons</text>
+<rect x="56" y="648" width="1328" height="69" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="75" y="689.5" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">Unrelated bank</text>
+<text x="365" y="689.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Hidden</text>
+<text x="716" y="689.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">Hidden</text>
+<text x="1062" y="689.5" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">404 / Not found</text>
+<rect x="56" y="717" width="1328" height="69" rx="0" fill="#EDF3F5" stroke="none" stroke-width="1.5"/>
+<text x="75" y="758.5" font-size="20" fill="#006D65" font-weight="700" text-anchor="start">Platform admin</text>
+<text x="365" y="746.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">No customer names</text>
+<text x="365" y="771.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">or message text</text>
+<text x="716" y="746.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">No customer names</text>
+<text x="716" y="771.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">or message text</text>
+<text x="1062" y="746.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">All cases, failures</text>
+<text x="1062" y="771.0" font-size="20" fill="#334E60" font-weight="400" text-anchor="start">and model costs</text>
+<polyline points="56,786 1384,786" fill="none" stroke="#C7D6DC" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="56" y="809" width="1328" height="76" rx="12" fill="#102D42" stroke="none" stroke-width="1.5"/>
+<text x="82" y="856" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start">Bank suspension</text>
+<polyline points="386,827 386,867" fill="none" stroke="#86ADA9" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="412" y="855" font-size="21" fill="#FFFFFF" font-weight="400" text-anchor="start">Portal access stops on the next request. Automated case handling continues.</text>
+</g></svg>
