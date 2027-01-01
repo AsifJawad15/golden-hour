@@ -13,10 +13,16 @@ interface Part {
   ink: string
 }
 
-/** The bar is hidden from screen readers, because the list below says the same. */
-export function MoneyBar({ tally }: { tally: Tally }) {
+/**
+ * The bar is hidden from screen readers, because the list below says the same. Money that is
+ * only held for now gets a part of its own, since a bank may still let it go.
+ */
+export function MoneyBar({ tally, forNow }: { tally: Tally; forNow: number }) {
   const parts: Part[] = [
-    { label: 'Frozen', amount: tally.frozen, icon: 'frozen', fill: 'bg-blue', ink: 'text-blue' },
+    { label: 'Frozen for good', amount: tally.frozen - forNow, icon: 'frozen', fill: 'bg-blue', ink: 'text-blue' },
+    ...(forNow > 0
+      ? [{ label: 'Held for now', amount: forNow, icon: 'unsure', fill: 'bg-amber', ink: 'text-amber' } as const]
+      : []),
     { label: 'Taken as cash', amount: tally.cashedOut, icon: 'cash', fill: 'bg-red', ink: 'text-red' },
     { label: tally.restLabel, amount: tally.rest, icon: 'moving', fill: 'bg-line-strong', ink: 'text-ink' },
   ]

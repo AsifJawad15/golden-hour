@@ -2,7 +2,7 @@
 // so the sentence and the money bar can never disagree.
 
 import { taka } from '../../lib/format.ts'
-import type { CaseRow, MoneyMapData } from '../../lib/types'
+import type { CaseRow, FreezeRow, MoneyMapData } from '../../lib/types'
 
 export interface Tally {
   stolen: number
@@ -26,6 +26,21 @@ export function tally(row: Money): Tally {
     rest: Math.max(0, row.stolen_amount - row.frozen_amount - row.cashed_out_amount),
     restLabel: open ? 'Still moving' : 'Not recovered',
   }
+}
+
+/**
+ * How much of the frozen money may still get away: a temporary freeze runs out, one under review
+ * needs a new confirmation, and one that is starting holds nothing yet.
+ */
+export function heldForNow(row: Money, freezes: Pick<FreezeRow, 'amount' | 'kind' | 'status'>[]): number {
+  const unsafe = freezes.filter(
+    ({ kind, status }) =>
+      status === 'STARTING' || status === 'UNDER_REVIEW' || (status === 'ACTIVE' && kind === 'TEMPORARY'),
+  )
+  return Math.min(
+    row.frozen_amount,
+    unsafe.reduce((sum, freeze) => sum + freeze.amount, 0),
+  )
 }
 
 /** True when the report was not a theft, so no screen may call its money stolen. */

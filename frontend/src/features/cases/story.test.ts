@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasLoss, receivedBy, story, tally } from './story.ts'
+import { hasLoss, heldForNow, receivedBy, story, tally } from './story.ts'
 
 const row = {
   kind: 'THEFT',
@@ -29,6 +29,15 @@ test('an open case says what is still moving', () => {
 
 test('freezing more than was stolen never shows a negative rest', () => {
   assert.equal(tally({ ...row, frozen_amount: 95_000 }).rest, 0)
+})
+
+test('money that a bank may still let go is not called safe', () => {
+  const good = { amount: 35_000, kind: 'PERMANENT', status: 'ACTIVE' }
+  const short = { amount: 25_000, kind: 'TEMPORARY', status: 'ACTIVE' }
+  assert.equal(heldForNow(row, [good, short]), 25_000)
+  assert.equal(heldForNow(row, [good, { ...good, status: 'UNDER_REVIEW' }]), 35_000)
+  assert.equal(heldForNow(row, [good, { ...short, status: 'LAPSED' }]), 0)
+  assert.equal(heldForNow(row, [{ ...short, amount: 99_000 }]), 60_000, 'never more than what is frozen')
 })
 
 test('a refused release says the money stays frozen', () => {
