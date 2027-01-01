@@ -518,6 +518,15 @@ async def test_money_scattered_over_many_accounts_is_frozen_in_each(
     assert all(amount <= each for account, amount in frozen.items() if account != THIEF)
 
 
+async def test_money_scattered_from_an_account_with_savings_is_frozen_as_well(night: Night):
+    """The thief uses a bought account with a salary in it. The pieces are still stolen."""
+    night.pays("BC-BOSS", THIEF, 45_000, minutes_ago=20 * 24 * 60)
+    await scatter(night, 20, 2_000)
+    asked = [a.params for a in await night.asked("REQUEST_FREEZE")]
+    pieces = sum(a["amount"] for a in asked if a["account_id"] != THIEF)
+    assert pieces >= 36_000 and sum(a["amount"] for a in asked) <= 40_000
+
+
 async def test_an_honest_receiver_with_a_few_small_payments_is_not_scattering(night: Night):
     """He was paid, then bought three small things from new people. That is ordinary life."""
     for n in range(3):

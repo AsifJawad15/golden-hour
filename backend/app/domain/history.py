@@ -17,6 +17,10 @@ CLEARLY_LARGER = 1.5  # half as much again is more than normal variation
 
 # Payments of the last day belong to the same story, so they don't show an old relationship:
 # a fraudster's victim often pays twice in one evening.
+# What passing stolen money on looks like. Used for the score of an account and for the trail.
+WITHIN_THE_HOUR = timedelta(hours=1)  # CN-03, 2 and BC-C08
+MANY_PAYEES = 4  # this many strangers paid within the hour: money is being scattered
+MOST_OF_IT = 0.70  # share of the money that must leave to call it passed on
 ESTABLISHED_AFTER = timedelta(hours=24)
 
 

@@ -103,9 +103,22 @@ class Chunk:
 _OPENING = {
     plain(word)
     for word in words(
-        "open opens opened closed hours holiday weekend working counter friday saturday sunday "
-        "khola "
+        "open opens opened closed hours timing timings holiday weekend working counter "
+        "friday saturday sunday khola "
         "bondho bandho chuti shukrobar shonibar robibar খোলা খুলবে বন্ধ ছুটি শুক্রবার শনিবার রবিবার কাউন্টার"
+    )
+}
+# "Can I visit a branch tomorrow?" has no word for open, but names a day and a place.
+_SOME_DAY = {
+    plain(word)
+    for word in words(
+        "today tomorrow kal kalke agamikal porshu parshu aj ajke আজ আজকে কাল কালকে আগামীকাল পরশু"
+    )
+}
+_PLACES = {
+    plain(word)
+    for word in words(
+        "branch bank banking office shakha shakhay shakhate শাখা শাখায় শাখাতে ব্যাংক ব্যাংকে অফিস অফিসে"
     )
 }
 _DAY = (
@@ -122,7 +135,8 @@ def working_week(question: str, own_chunks: Sequence[Chunk]) -> list[Chunk]:
     "Is it open the day after tomorrow?" shares hardly a word with "Working days are Sunday to
     Thursday", so the ordinary search misses it. Here only pieces that name such days count.
     """
-    if not set(_TOKEN.findall(plain(question))) & _OPENING:
+    asked = set(_TOKEN.findall(plain(question)))
+    if not (asked & _OPENING or (asked & _SOME_DAY and asked & _PLACES)):
         return []
     stating = [chunk for chunk in own_chunks if _WORKING_WEEK.search(chunk.text)]
     return best_chunks(_PLACE, stating, 2) or stating[:1]

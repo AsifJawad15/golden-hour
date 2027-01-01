@@ -30,6 +30,9 @@ from functools import cached_property
 from app.domain.history import (
     CLEARLY_LARGER,
     DEAL_WORDS,
+    MANY_PAYEES,
+    MOST_OF_IT,
+    WITHIN_THE_HOUR,
     before,
     earlier_months,
     has_steady_trade,
@@ -126,10 +129,7 @@ OTHER_VICTIMS = frozenset({"OTHER_REPORT", "OTHER_REPORTS"})
 REPORT_CODES = frozenset({"REPORT_CONFIRMED", "REPORT_DOUBTFUL", "STORY"})
 DERIVED_CODES = REPORT_CODES | {"PAST_CORRECTION", "PROTECTED"}  # say nothing about behaviour
 
-WITHIN_THE_HOUR = timedelta(hours=1)  # CN-03, 2 and BC-C08
 THIS_WEEK = timedelta(days=7)  # BC-C08: four strangers "that week", a SIM three days earlier
-MANY_PAYEES = 4  # this many strangers paid within the hour: money is being scattered
-MOST_OF_IT = 0.70  # share of the money that must leave to call it passed on
 ALL_BUT_A_CUT = 0.85  # a shop that forwards this much to a stranger kept no price for goods
 SMALL_CUT = (0.005, 0.15)  # BC-C08 saw 6%
 SIMILAR_CASES = 0.5  # share of signs two cases must have in common

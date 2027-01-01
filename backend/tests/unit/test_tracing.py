@@ -5,6 +5,8 @@ from collections import defaultdict
 from dataclasses import replace
 from datetime import timedelta
 
+import pytest
+
 from app.domain.models import CASH, Trace, Transfer
 from app.domain.tracing import trace_all, trace_money, unresolved_transfers
 from tests.unit.builders import at, money_in, money_out, seen_by, transfer
@@ -127,6 +129,30 @@ def test_many_small_payments_cannot_hide_a_theft():
     trace = trace_money(THEFT, views(moves, "mule"))
     assert trace.resting["mule"] < 30_000
     assert_conserved(trace, 85_000)
+
+
+@pytest.mark.parametrize("savings", [0, 10_000, 45_000, 200_000])
+def test_scattered_pieces_are_followed_whatever_the_owner_had_saved(savings):
+    """A sold account can have a real past. Its old salary must not hide the stolen money."""
+    theft = transfer("theft", "victim", "mule", 40_000, "20:00")
+    rows = [money_in("theft", "victim", 40_000, "20:00")]
+    if savings:
+        rows.append(money_in("salary", "employer", savings, "09:00", days_ago=20))
+    rows += [money_out(f"s{n}", f"piece{n}", 1_000, f"20:{5 + n}") for n in range(40)]
+    trace = trace_money(theft, {"mule": rows})
+    assert_conserved(trace, 40_000)
+    assert sum(amount for a, amount in trace.resting.items() if a != "mule") == 40_000
+
+
+def test_a_few_small_payments_stay_the_owners_own():
+    """Paid for something, he buys five small things from new people. Nothing is passed on."""
+    theft = transfer("theft", "victim", "seller", 40_000, "20:00")
+    rows = [
+        money_in("theft", "victim", 40_000, "20:00"),
+        money_in("salary", "employer", 30_000, "09:00", days_ago=20),
+        *(money_out(f"s{n}", f"shop{n}", 800, f"20:{5 + n}") for n in range(5)),
+    ]
+    assert trace_money(theft, {"seller": rows}).resting == {"seller": 40_000}
 
 
 def test_another_victims_waiting_money_leaves_first():

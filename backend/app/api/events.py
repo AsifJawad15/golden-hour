@@ -23,6 +23,7 @@ def create_events_router(store: InboxStore, city_key: str, wake: Callable[[], No
     router = APIRouter()
 
     @router.post("/events", include_in_schema=False)
+    @router.post("/events/", include_in_schema=False)  # an address typed with a slash at the end
     async def receive_event(request: Request) -> JSONResponse:
         """Check, store, answer. Every 200 is a promise that the event will not be lost."""
         if not _is_from_the_city(request, city_key):

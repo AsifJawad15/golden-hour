@@ -28,7 +28,15 @@ def test_every_day_around_now_has_its_name_and_date() -> None:
 
 @pytest.mark.parametrize(
     "question",
-    ["Is it open the day after tomorrow?", "Porshu branch khola?", "কাল কি ব্যাংক খোলা থাকবে?"],
+    [
+        "Is it open the day after tomorrow?",
+        "Porshu branch khola?",
+        "কাল কি ব্যাংক খোলা থাকবে?",
+        "Can I visit a branch tomorrow?",
+        "What are the banking timings tomorrow?",
+        "Agamikal ki shakha te kaj hobe?",
+        "পরশু কি শাখায় লেনদেন হবে?",
+    ],
 )
 def test_a_question_about_opening_finds_the_working_week(question: str) -> None:
     """It shares hardly a word with the sentence that answers it."""
@@ -50,7 +58,8 @@ def test_every_banks_own_papers_tell_its_working_week(bank: str) -> None:
 
 
 def test_other_questions_do_not_bring_the_working_week() -> None:
-    assert working_week("What does a new card cost?", [OTHER, WEEK]) == []
+    for question in ("What does a new card cost?", "My card was lost today, what now?"):
+        assert working_week(question, [OTHER, WEEK]) == []
 
 
 def test_the_model_is_told_that_a_notice_beats_the_usual_week() -> None:

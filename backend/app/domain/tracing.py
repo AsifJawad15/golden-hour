@@ -13,6 +13,8 @@ Money has no name on it, so we need fair rules for mixed accounts:
   stands in line before ours. Once it has been passed on, the small cut that stays behind
   is settled and no longer stands in line.
 - Small ordinary spending is the owner's own, as far as the owner's own money covers it.
+  Unless most of an arrival leaves within the hour to many new people: then the small payments
+  are the stolen money, cut into pieces, whatever the owner had saved before.
 - Money that a freeze holds cannot leave. What goes out of a frozen account afterwards is
   money the freeze didn't catch, or the owner's own.
 
@@ -28,7 +30,13 @@ from datetime import datetime, timedelta
 from itertools import groupby
 from types import MappingProxyType
 
-from app.domain.history import material_floor, party
+from app.domain.history import (
+    MANY_PAYEES,
+    MOST_OF_IT,
+    WITHIN_THE_HOUR,
+    material_floor,
+    party,
+)
 from app.domain.models import CASH, AccountTransfer, Direction, Hop, Trace, Transfer
 
 # How long before the theft another victim's money can already be waiting: one evening.
@@ -83,6 +91,7 @@ def trace_all(
         floor=floor,
         max_depth=max_depth,
         own={account: floor + _saved(rows, start) for account, rows in histories.items()},
+        scattered=frozenset().union(*(_scattered(h, start, floor) for h in histories.values())),
     )
     moves = [t for t in _all_transfers(disputed, histories) if t.at >= start]
     freezes = sorted((since, account, held) for account in holds for since, held in holds[account])
@@ -131,6 +140,7 @@ class _Replay:
     floor: int
     max_depth: int
     own: dict[str, int]  # money of the owner that we can explain
+    scattered: frozenset[str] = frozenset()  # small payments that are pieces of the loot
     lots: dict[str, list[_Lot]] = field(default_factory=lambda: defaultdict(list))
     hops: list[Hop] = field(default_factory=list)
     cashed_out: int = 0
@@ -141,7 +151,11 @@ class _Replay:
         if move.ref in self.disputed:
             self._draw(source, move.amount)  # if it was stolen before, don't count it twice
             stolen, depth = move.amount, 1
-        elif move.amount < self.floor and self._own(source) >= move.amount:
+        elif (
+            move.amount < self.floor
+            and move.ref not in self.scattered
+            and self._own(source) >= move.amount
+        ):
             self.own[source] -= move.amount
             stolen, depth = 0, 0
         else:
@@ -219,6 +233,31 @@ def _saved(history: Sequence[AccountTransfer], start: datetime) -> int:
     """
     earlier = {t.ref: t for t in history if t.at < start}.values()
     return max(0, sum(t.amount if t.direction == Direction.IN else -t.amount for t in earlier))
+
+
+def _scattered(history: Sequence[AccountTransfer], start: datetime, floor: int) -> frozenset[str]:
+    """Small payments by which an account spread what it had just received over many people.
+
+    The same rule as for the score (`signals.py`): at least four new payees within the hour,
+    and most of the arrived money gone. Somebody who was paid and then bought a few small
+    things keeps the benefit of the doubt.
+    """
+    rows = {t.ref: t for t in history}.values()
+    known = {party(t) for t in rows if t.at < start}
+    tonight = [t for t in rows if t.at >= start]
+    arrivals = [t for t in tonight if t.direction == Direction.IN and t.amount >= floor]
+    onward = [
+        t
+        for t in tonight
+        if t.direction == Direction.OUT
+        and not t.dealt_before
+        and party(t) not in known
+        and any(a.at <= t.at <= a.at + WITHIN_THE_HOUR for a in arrivals)
+    ]
+    small = [t for t in onward if t.amount < floor and party(t) not in (CASH, None)]
+    many = len({party(t) for t in small}) >= MANY_PAYEES
+    most = sum(t.amount for t in onward) >= MOST_OF_IT * sum(t.amount for t in arrivals)
+    return frozenset(t.ref for t in small) if many and most else frozenset()
 
 
 # --- Putting the banks' views together --------------------------------------------------

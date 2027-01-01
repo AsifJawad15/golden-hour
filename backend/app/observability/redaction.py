@@ -17,12 +17,13 @@ SECRET_MASK = "[secret]"
 # One Bangla digit becomes one Latin digit, so positions in both texts are the same.
 _LATIN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 
-_GAP = r"[\s.\-\u2010-\u2015]{0,3}"
+_GAP = r"[\s._()\-\u2010-\u2015]{0,3}"
 _PHONE = re.compile(
     rf"""
     (?<!\d) (?<![A-Za-z]-)          # not inside a number or an id (letters, dash, digits)
-    (?<!(?<!\d)\d{{4}}-)            # not the month of a date such as 2027-01-31
-    (?!\d{{1,2}}[\s.-]\d{{1,2}}[\s.-]\d{{4}}(?!\d))   # not a date such as 01-12-2027
+    (?<!(?<!\d)\d{{4}}[-_])         # not the month of a date such as 2027-01-31
+    (?!\d{{1,2}}[\s._-]\d{{1,2}}[\s._-]\d{{4}}(?!\d))   # not a date such as 01-12-2027
+    (?: \( (?=(?:\+|00)?880?\)) )?  # the bracket of (+880)
     (?: (?:\+|00)? 88 {_GAP} 0? | 0 )
     {_GAP} 1 {_GAP} [1-9Xx*]
     (?: {_GAP} [0-9Xx*] ){{8}}

@@ -62,11 +62,12 @@ async def test_without_a_key_of_our_own_nobody_gets_in(world: World) -> None:
     assert answer.status_code == 401
 
 
+@pytest.mark.parametrize("address", ["/events", "/events/"])
 async def test_a_connection_check_is_answered_and_not_stored(
-    world: World, endpoint: httpx.AsyncClient
+    world: World, endpoint: httpx.AsyncClient, address: str
 ) -> None:
     check = {"run_id": "R-0", "n": 0, "kind": "CONNECTION_CHECK", "at": "2027-01-01T18:00:00+06:00"}
-    answer = await endpoint.post("/events", json=check, headers=GOOD)
+    answer = await endpoint.post(address, json=check, headers=GOOD)
     assert (answer.status_code, answer.json()) == (200, {})
     assert await world.count(Run) == 0
 
