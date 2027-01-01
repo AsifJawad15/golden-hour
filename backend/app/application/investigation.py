@@ -27,6 +27,7 @@ from app.domain.models import (
 from app.domain.report_check import ReportCheck
 from app.domain.rulebook import resolve_rulebook
 from app.domain.signals import (
+    MANY_PAYEES,
     MIDDLE_FROM,
     OTHER_VICTIMS,
     AccountContext,
@@ -138,6 +139,7 @@ async def _assess(file: CaseFile, picture: Picture, account_id: str) -> Assessme
         upstream_is_suspect=any(
             a in picture.assessments and picture.assessments[a].band == Band.HIGH for a in upstream
         ),
+        upstream_scattered=any(_receivers(picture, a) >= MANY_PAYEES for a in upstream),
         other_reports=await _other_reports(file, account_id),
         usual_activity=rulebook.usual_activity,
         next_accounts={a: picture.accounts[a] for a in onward},
@@ -145,6 +147,12 @@ async def _assess(file: CaseFile, picture: Picture, account_id: str) -> Assessme
         already_held=bool(file.holding(account_id)),
     )
     return assess_account(account, picture.histories[account_id], context)
+
+
+def _receivers(picture: Picture, sender: str) -> int:
+    """To how many accounts this one sent stolen money on. Cash is not an account."""
+    hops = (h.transfer for h in picture.trace.hops)
+    return len({t.to_account for t in hops if t.from_account == sender} - {CASH})
 
 
 async def _other_reports(file: CaseFile, account_id: str) -> int:

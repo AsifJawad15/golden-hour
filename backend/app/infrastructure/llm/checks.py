@@ -223,6 +223,8 @@ def check_answer(
     text = " ".join(str(data.get("text") or "").split())
     if not text:
         raise UnusableAnswer("EMPTY_ANSWER")
+    if any(char.isalpha() and not _is_our_letter(char) for char in text):
+        raise UnusableAnswer("FOREIGN_LETTERS")
     titles = {p.source_id: p.title for p in passages}
     if not _is_in(language, text, titles.values()):
         raise UnusableAnswer("WRONG_SCRIPT")
@@ -236,6 +238,11 @@ def check_answer(
     if answered and sources and not _names_a_source(text, sources, titles):
         text = f"{text} ({titles[sources[0]]})"
     return Answer(text=text, sources=sources if answered else (), answered=answered)
+
+
+def _is_our_letter(char: str) -> bool:
+    """Latin or Bangla. Now and then a model slips a word of another script into an answer."""
+    return char < "\u0250" or "\u0980" <= char <= "\u09ff"
 
 
 def _numbers(text: str) -> set[str]:

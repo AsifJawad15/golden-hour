@@ -51,7 +51,9 @@ class Freezer:
 
     async def work(self, file: CaseFile, picture: Picture) -> None:
         """Protect the stolen money, keep what we hold, and undo what was wrong."""
-        for account_id in picture.suspects:
+        # The largest sum first: when money is scattered, requests wait in line for the banks.
+        resting = picture.trace.resting
+        for account_id in sorted(picture.suspects, key=lambda a: -resting.get(a, 0)):
             await self._watch(file, picture, account_id)
             await self._freeze(file, picture, account_id)
         for freeze in file.holding():

@@ -35,9 +35,15 @@ from app.infrastructure.documents.policy_json import policy_from_json, policy_to
 from app.infrastructure.documents.rule_checks import empty_policy
 from app.infrastructure.documents.rule_patterns import update_by_patterns
 from app.infrastructure.documents.rule_reader import RuleReader
-from app.infrastructure.documents.search import Chunk, best_chunks, make_chunk, split_into_chunks
+from app.infrastructure.documents.search import (
+    Chunk,
+    best_chunks,
+    make_chunk,
+    split_into_chunks,
+    working_week,
+)
 from app.infrastructure.documents.source import OFFICIAL_ISSUERS, SourceDocument
-from app.infrastructure.llm.pdf import text_layer
+from app.infrastructure.llm.pdf import text_layer, typed_part
 from app.infrastructure.llm.reader import LlmReader
 
 log = logging.getLogger(__name__)
@@ -139,7 +145,8 @@ class DocumentLibrary:
         """The new document with its text, taken out of the PDF when there is no body."""
         text = ""
         if not change.document.get("body") and (pdf := change.document.get("pdf_bytes")):
-            text = await text_layer(pdf) or await self._rules.transcribe(pdf, ctx) or ""
+            text = await text_layer(pdf) or await self._rules.transcribe(pdf, ctx)
+            text = text or await typed_part(pdf) or ""
         return SourceDocument.from_city(change.document, pdf_text=text)
 
     async def _read_rules(
@@ -191,7 +198,10 @@ class DocumentLibrary:
             for document in _usable_for_answers(view, bank, on)
             for piece in self._pieces_of(document)
         ]
-        found = best_chunks(question, pieces, max(0, limit - len(notices)))
+        own = [p for p in pieces if view.documents[p.source_id].issuer == bank]
+        found = working_week(question, own)
+        found += [p for p in best_chunks(question, pieces, limit) if p not in found]
+        found = found[: max(2, limit - len(notices))]
         return notices + [
             Passage(piece.source_id, piece.title, _with_date(piece, view, on)) for piece in found
         ]

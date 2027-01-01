@@ -16,6 +16,8 @@
 | A model is slow while it compares two reports | Other messages go on: the run's lock is free while the model thinks | `application/intake.py` | `tests/integration/test_workflow.py` |
 | The model says "no theft" and is wrong | Its opinion costs 15 points at most. A quarrel needs the caller's own words as well | `application/theft_case.py` | `tests/integration/test_workflow.py` |
 | A police report is incomplete or about another payment | It is kept but proves nothing. The freeze stays temporary and the record says why | `application/results.py` | `tests/integration/test_workflow.py` |
+| A PDF has a typed cover page and a scanned page | The whole file goes to a model that can see it. Without one, the typed page still counts | `infrastructure/llm/pdf.py` | `tests/unit/test_pdf.py` |
+| Stolen money is cut into many small pieces | The pieces are judged together, and each account that holds 500 Tk or more is frozen | `domain/signals.py` | `tests/integration/test_workflow.py` |
 | A message contains orders for the system | The text is data and the model has no tools. A warning is noted | `infrastructure/llm/prompts.py` | `tests/unit/test_llm_*.py` |
 | A rule changes in the middle of the night | The new document counts for this run. Freezes under review are confirmed again, because cases with frozen money stay open | `application/rule_change.py` | `tests/integration/test_workflow.py`, Test Runner `D12` |
 | We froze an honest person's money | New evidence is weighed on every look, and we lift our own freeze. If the bank refuses, the report says that an officer must do it | `application/freezing.py` | `tests/integration/test_workflow.py` |

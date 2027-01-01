@@ -74,9 +74,22 @@ Each case shows one number: the list price of its model calls. Most cases need t
 five calls. We use free keys today, so it is an estimate.
 
 **Stolen and honest money are mixed in one account. Which money moved on?**
-We assume the stolen part moves first, and when several sources merge we count the shorter way back
-to the victim. That follows the money further and misses less. The price is that we look at more
-accounts, so each one is judged on its own before anything is frozen. Show: `domain/tracing.py`.
+What came in first goes out first. It is a fair rule, not a fact: nobody can tell one Taka from
+another, and a real mix can be divided differently. Small ordinary spending counts as the owner's
+own. When several sources merge, we count the shorter way back to the victim. We never freeze more
+than was stolen, and every account is judged on its own. Show: the text at the top of
+`domain/tracing.py`.
+
+**What if the thief scatters the money over many accounts?**
+We follow every piece, up to ten steps, and ask for the largest first. Each piece may look harmless,
+so we look at the sender as well: four or more new payees within the hour show what is going on.
+What is below 500 Tk in one account we leave, because a freeze would harm more than it saves. Cash
+is gone, and a bank that hides the receiver ends the trail. The record says so.
+
+**Does the system rest on Friday and Saturday?**
+No. Freezes work the same every day, as the banks' manuals say. Branches do close, and on holidays
+too, so for questions about opening the code works out the weekday and the bank's own documents and
+notices say whether that day is a working day.
 
 **Can two weak cases convince each other?**
 No. Another case counts as proof only if it suspects the account without the help of other victims.

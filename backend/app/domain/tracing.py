@@ -35,6 +35,8 @@ from app.domain.models import CASH, AccountTransfer, Direction, Hop, Trace, Tran
 WAITING_WINDOW = timedelta(hours=6)
 # A lot of which at most this share is left counts as passed on: the rest is the mule's cut.
 SETTLED_SHARE = 0.15
+# Steps we follow the money. The longest seen was 3, and every step costs the thief time too.
+LONGEST_TRAIL = 10
 # Stands for an account that a bank doesn't name. The part after it is the transfer's ref.
 UNKNOWN_ACCOUNT = "UNKNOWN:"
 # For each account its freezes: the time from which one was active, and the amount it holds.
@@ -45,7 +47,7 @@ NO_HOLDS: Holds = MappingProxyType({})
 def trace_money(
     disputed: Transfer,
     histories: Mapping[str, Sequence[AccountTransfer]],
-    max_depth: int = 6,
+    max_depth: int = LONGEST_TRAIL,
     holds: Holds = NO_HOLDS,
 ) -> Trace:
     """Follow the disputed transfer as far as the known histories reach.
@@ -59,7 +61,7 @@ def trace_money(
 def trace_all(
     disputed: Sequence[Transfer],
     histories: Mapping[str, Sequence[AccountTransfer]],
-    max_depth: int = 6,
+    max_depth: int = LONGEST_TRAIL,
     holds: Holds = NO_HOLDS,
 ) -> Trace:
     """Follow several payments of one theft together, so money that merges is added up.

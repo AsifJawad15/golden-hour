@@ -7,7 +7,9 @@ import pytest
 
 from app.application.ports import CallContext, Passage
 from app.domain.models import Bank, Caller, Intent, Language, StoryType
+from app.infrastructure.llm.checks import check_answer
 from app.infrastructure.llm.reader import LlmReader
+from app.infrastructure.llm.router import UnusableAnswer
 from tests.llm.fakes import FakeGemini, claim_answer, gemini_answer, no_models
 
 ANY = CallContext(urgent=True)
@@ -354,3 +356,10 @@ async def test_the_model_is_told_which_passage_is_a_current_notice() -> None:
         "Sunday?", Language.ENGLISH, Bank.BCB, TONIGHT, [HOURS, NOTICE], [], ANY
     )
     assert "NOTICE-1 (current notice)" in fake.sent()
+
+
+def test_an_answer_with_letters_of_another_script_is_refused() -> None:
+    """Seen live: a Korean word in the middle of a Bangla sentence."""
+    data = {"answered": False, "text": "The 문서 does not say.", "sources": []}
+    with pytest.raises(UnusableAnswer, match="FOREIGN_LETTERS"):
+        check_answer(data, "Is it open?", Language.ENGLISH, "", [], [])

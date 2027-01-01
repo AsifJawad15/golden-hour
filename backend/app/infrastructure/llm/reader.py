@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import datetime
 
 from app.application.ports import Answer, CallContext, FileFacts, Passage, StoryOpinion
+from app.domain.city_calendar import days_around
 from app.domain.models import Bank, Caller, CallerInfo, Claim, Language, StoryType
 from app.infrastructure.llm import prompts
 from app.infrastructure.llm.checks import (
@@ -18,7 +19,7 @@ from app.infrastructure.llm.checks import (
     check_match,
     check_opinion,
 )
-from app.infrastructure.llm.pdf import looks_like_pdf, text_layer
+from app.infrastructure.llm.pdf import looks_like_pdf, text_layer, typed_part
 from app.infrastructure.llm.prompts import data_block
 from app.infrastructure.llm.provider import ModelRequest
 from app.infrastructure.llm.router import ModelRouter
@@ -104,7 +105,7 @@ class LlmReader:
     async def read_file(
         self, pdf: bytes, asked_for: CallerInfo | None, ctx: CallContext
     ) -> FileFacts:
-        """Sends the text layer when there is one, and the whole PDF when it is a picture."""
+        """Sends the text if that is all the file says, and the whole PDF if a page is a scan."""
         if not looks_like_pdf(pdf):
             return _unreadable("The file is not a PDF that can be opened.")
         layer = await text_layer(pdf)
@@ -123,8 +124,8 @@ class LlmReader:
         answered = await self._router.ask(request, lambda data: check_file(data, source), ctx)
         if answered is not None:
             return replace(answered.value, read_by=answered.model)
-        if source:
-            return read_file_by_rules(source)
+        if typed := source or await typed_part(pdf):
+            return read_file_by_rules(mask_phones(typed)[:LONGEST_FILE])
         return _unreadable("The file is a picture, and no model was available to read it.")
 
     async def judge_story(
@@ -190,6 +191,7 @@ class LlmReader:
             return Answer(_NO_ANSWER_IN_DOCUMENTS[language], (), answered=False)
         question = mask_phones(question)[:LONGEST_MESSAGE]
         date = f"{today:%A, %d %B %Y, %H:%M}"
+        calendar = days_around(today)
         request = ModelRequest(
             purpose="ANSWER",
             prompt_version=prompts.ANSWER_VERSION,
@@ -197,6 +199,7 @@ class LlmReader:
             user="\n".join(
                 [
                     f"The customer's bank: {_BANK_NAMES[bank]}. Now: {date}.",
+                    f"Calendar:\n{calendar}",
                     *(_passage_block(passage) for passage in passages),
                     data_block("account facts", "\n".join(own_account_facts) or "none"),
                     data_block("question", question),
@@ -206,7 +209,9 @@ class LlmReader:
         )
         answered = await self._router.ask(
             request,
-            lambda data: check_answer(data, question, language, date, passages, own_account_facts),
+            lambda data: check_answer(
+                data, question, language, f"{date} {calendar}", passages, own_account_facts
+            ),
             ctx,
         )
         if answered is not None:

@@ -31,7 +31,7 @@ The city's API is in `captures/openapi.json` (also not in git; get it again from
 
 | Part | State |
 |---|---|
-| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, 787 tests |
+| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, 816 tests |
 | Front end | Committed. Types, lint, build and 19 tests are clean |
 | Unseen cases | `python -m scripts.check_unseen`: 24 of 24 right with the live model |
 | Reviews | Our own (15 findings) and two audits in `debug report/` (never commit that folder). Fixed, each serious one has a story in `tests/integration/test_workflow.py`. Its probes: 26 of 26 pass |
@@ -117,6 +117,10 @@ the restart drill, bank visibility or the case record.
   a payslip explains a payment.
 - **Tests that wait for "any event in work" are flaky.** Use `world.is_handling(n)`.
 - **After pulling, run `alembic upgrade head`.** Migration 0003 adds `runs.real_minutes`.
+- **Small pieces add up.** A thief who cut the money into pieces under 2,500 Tk was not followed,
+  because each piece looked like shopping. Four new payees within the hour now count together.
+- **A typed cover page can hide a scan.** Such a PDF goes to the model as a whole.
+- **pypdf's `page.images` needs Pillow,** which the image doesn't have. Read `/XObject` instead.
 - **Half a police report proves nothing.** An amount without the transaction could be any payment.
 - **Never plan the next look past the closing time.** Looking every two minutes can step over a
   window of one minute.

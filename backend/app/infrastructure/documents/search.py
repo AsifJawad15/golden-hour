@@ -80,6 +80,8 @@ friday শুক্রবার shukrobar jumma
 saturday শনিবার shonibar
 sunday রবিবার robibar
 monday সোমবার shombar
+closed close বন্ধ bondho bandho
+working কার্যদিবস karjodibosh
 number নম্বর nombor
 new নতুন notun
 account wallet অ্যাকাউন্ট একাউন্ট হিসাব ওয়ালেট hishab
@@ -95,6 +97,35 @@ class Chunk:
     text: str
     words: Counter[str]  # stem -> how often, the title included
     length: int
+
+
+# Words of a question about when a place is open. Too many is harmless: it only adds a passage.
+_OPENING = {
+    plain(word)
+    for word in words(
+        "open opens opened closed hours holiday weekend working counter friday saturday sunday "
+        "khola "
+        "bondho bandho chuti shukrobar shonibar robibar খোলা খুলবে বন্ধ ছুটি শুক্রবার শনিবার রবিবার কাউন্টার"
+    )
+}
+_DAY = (
+    r"(?:(?:sun|mon|tues|wednes|thurs|fri|satur)day|"
+    r"(?:রবি|সোম|মঙ্গল|বুধ|বৃহস্পতি|শুক্র|শনি)(?:বার)?)"
+)
+_WORKING_WEEK = re.compile(rf"{_DAY}\s+(?:to|till|until|থেকে)\s+{_DAY}", re.IGNORECASE)
+_PLACE = "branch counter open hours working days শাখা কাউন্টার খোলা কার্যদিবস"
+
+
+def working_week(question: str, own_chunks: Sequence[Chunk]) -> list[Chunk]:
+    """Where the customer's own bank says on which days it works, if the question needs it.
+
+    "Is it open the day after tomorrow?" shares hardly a word with "Working days are Sunday to
+    Thursday", so the ordinary search misses it. Here only pieces that name such days count.
+    """
+    if not set(_TOKEN.findall(plain(question))) & _OPENING:
+        return []
+    stating = [chunk for chunk in own_chunks if _WORKING_WEEK.search(chunk.text)]
+    return best_chunks(_PLACE, stating, 2) or stating[:1]
 
 
 def split_into_chunks(source_id: str, title: str, body: str) -> list[Chunk]:

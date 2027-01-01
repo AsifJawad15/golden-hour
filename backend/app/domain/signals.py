@@ -69,6 +69,8 @@ POINTS: dict[str, int] = {
     "PASSED_ON_FAST": 20,
     # The money came out of an account we already judged highly suspect (CN-03, 1.2).
     "SENT_BY_SUSPECT": 18,
+    # The sender, suspect or not yet sure, spread the stolen money over many accounts.
+    "PART_OF_A_SPLIT": 18,
     # A second, independent victim. Two strangers seldom make the same mistake in one night.
     "OTHER_REPORT": 18,
     "OTHER_REPORTS": 25,  # three victims or more
@@ -126,6 +128,7 @@ DERIVED_CODES = REPORT_CODES | {"PAST_CORRECTION", "PROTECTED"}  # say nothing a
 
 WITHIN_THE_HOUR = timedelta(hours=1)  # CN-03, 2 and BC-C08
 THIS_WEEK = timedelta(days=7)  # BC-C08: four strangers "that week", a SIM three days earlier
+MANY_PAYEES = 4  # this many strangers paid within the hour: money is being scattered
 MOST_OF_IT = 0.70  # share of the money that must leave to call it passed on
 ALL_BUT_A_CUT = 0.85  # a shop that forwards this much to a stranger kept no price for goods
 SMALL_CUT = (0.005, 0.15)  # BC-C08 saw 6%
@@ -153,6 +156,7 @@ class AccountContext:
     story_points: int = 0  # the language model's opinion, -15..15
     story_why: str = ""
     upstream_is_suspect: bool = False  # the account that sent it was scored HIGH
+    upstream_scattered: bool = False  # it sent the money on to MANY_PAYEES accounts or more
     other_reports: int = 0  # independent victims who reported this account
     usual_activity: tuple[UsualActivity, ...] = ()  # the bank's guide, by account type
     next_accounts: Mapping[str, Account] = field(default_factory=dict)  # where money went on to
@@ -312,10 +316,28 @@ class _Facts:
         found: list[tuple[float, tuple[str, ...]]] = []
         for payments in (self.arrivals, others):
             left = [t for t in self.paid_out if self._is_onward(t, payments)]
+            left += self._scattered(payments)
             if payments and left:
                 share = sum(t.amount for t in left) / sum(t.amount for t in payments)
                 found.append((min(1.0, share), tuple(t.ref for t in left)))
         return found
+
+    def _scattered(self, payments: Sequence[Transfer | AccountTransfer]) -> list[AccountTransfer]:
+        """Small payouts within the hour, if they went to many people it never paid before.
+
+        One small payment is ordinary life and counts nowhere. But a thief can cut the money
+        into pieces that are each too small to notice, and only together they show it.
+        """
+        known = {party(t) for t in self.history if t.at < self.week_start}
+        small = [
+            t
+            for t in self.history
+            if t.direction == Direction.OUT
+            and t.amount < self.floor
+            and party(t) not in known | {CASH, None}
+            and self._is_onward(t, payments)
+        ]
+        return small if len({party(t) for t in small}) >= MANY_PAYEES else []
 
     @cached_property
     def passed_on(self) -> float:
@@ -414,6 +436,9 @@ def _about_the_sender(facts: _Facts) -> list[Reason]:
     if facts.context.upstream_is_suspect:
         text = "The money came from an account that is itself highly suspect."
         found.append(_reason("SENT_BY_SUSPECT", text, refs))
+    elif facts.context.upstream_scattered:
+        text = "The sender spread the stolen money over many accounts. This is one of them."
+        found.append(_reason("PART_OF_A_SPLIT", text, refs))
     if facts.honest_trade or facts.genuine_agent:
         return found
     hidden = not facts.account.connected and facts.dealt_before is None

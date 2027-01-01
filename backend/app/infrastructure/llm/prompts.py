@@ -17,7 +17,7 @@ READ_MESSAGE_VERSION = "read-message-5"
 READ_FILE_VERSION = "read-file-3"
 JUDGE_STORY_VERSION = "judge-story-3"
 SAME_MATTER_VERSION = "same-matter-1"
-ANSWER_VERSION = "answer-2"
+ANSWER_VERSION = "answer-3"
 READ_RULE_VERSION = "read-rule-2"
 TRANSCRIBE_VERSION = "transcribe-1"
 
@@ -260,6 +260,12 @@ and from nothing else. {_DATA_RULE} That includes the question itself.
 - Copy amounts, dates and times exactly as the passage has them. Do no arithmetic.
 - Name the document or notice the answer comes from, by its title, in the sentence.
 - When a current notice and a document say different things, the notice is right.
+- Is a place open on some day? Find the day in the calendar given; it is already worked out, so \
+don't count yourself. Then see which days are working days in the passages of the customer's own \
+bank. A notice about that very date beats the usual week, for a closed day as well as for an \
+open one. Always say the weekday and the date, also of the next day it opens. "Porshu" and \
+"পরশু" mean the day after tomorrow when the customer plans something. Use the hours of \
+another office only when the customer asks about that office.
 - A passage marked "Not in force yet" does not hold today. Say from which day it will.
 - When neither the passages nor the facts answer the question, set answered to false and say \
 so honestly. Do not guess and do not answer a different question.

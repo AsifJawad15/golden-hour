@@ -492,6 +492,51 @@ async def test_an_unclear_answer_about_one_account_does_not_hold_up_another(nigh
     assert await night.asked("REQUEST_FREEZE", account_id="BC-NEXT")
 
 
+async def scatter(night: Night, pieces: int, each: int, kind: str = "PERSONAL") -> list[str]:
+    """Within minutes the thief sends the money on to many accounts."""
+    accounts = [f"BC-PIECE{n:02}" for n in range(pieces)]
+    ref = night.pays(VICTIM, THIEF, pieces * each, minutes_ago=9)
+    for n, account in enumerate(accounts):
+        night.opens(account, kind)
+        night.pays(THIEF, account, each, minutes_ago=8 - n % 6)
+    await night.writes("m1", "my money is gone", VICTIM, ref)
+    return accounts
+
+
+@pytest.mark.parametrize(("pieces", "each"), [(5, 9_000), (20, 2_250), (45, 1_000)])
+async def test_money_scattered_over_many_accounts_is_frozen_in_each(
+    night: Night, pieces: int, each: int
+):
+    """However small the pieces are. Together they show what the thief is doing."""
+    await scatter(night, pieces, each)
+    frozen = {
+        a.params["account_id"]: a.params["amount"] for a in await night.asked("REQUEST_FREEZE")
+    }
+    stolen = pieces * each
+    assert sum(frozen.values()) >= 0.9 * stolen
+    assert sum(frozen.values()) <= stolen, "never more than was stolen"
+    assert all(amount <= each for account, amount in frozen.items() if account != THIEF)
+
+
+async def test_an_honest_receiver_with_a_few_small_payments_is_not_scattering(night: Night):
+    """He was paid, then bought three small things from new people. That is ordinary life."""
+    for n in range(3):
+        night.opens(f"BC-SELLER{n}")
+    ref = night.pays(VICTIM, THIEF, 20_000, minutes_ago=30)
+    for n in range(3):
+        night.pays(THIEF, f"BC-SELLER{n}", 900, minutes_ago=20 - n)
+    await night.writes("m1", "my money is gone", VICTIM, ref)
+    async with night.db.transaction() as session:
+        account = (
+            await session.scalars(
+                select(CaseAccount).where(
+                    CaseAccount.run_id == night.run.id, CaseAccount.account_id == THIEF
+                )
+            )
+        ).one()
+    assert "PASSED_ON_FAST" not in {reason["code"] for reason in account.reasons}
+
+
 async def test_money_given_back_stays_free_but_other_stolen_money_does_not(night: Night):
     """An officer released 12,000 Tk. The other 8,000 Tk in the account are still stolen."""
     await rob(night)
