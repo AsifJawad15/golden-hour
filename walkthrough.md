@@ -27,7 +27,7 @@ The city's API is in `captures/openapi.json` (also not in git; get it again from
 4. `docs/code-map.md`: which file answers which question.
 5. `docs/contracts.md`: interfaces between parts and the portal's HTTP API.
 
-## 3. Where we are (11:50 AM)
+## 3. Where we are (1:15 PM)
 
 | Part | State |
 |---|---|
@@ -37,14 +37,14 @@ The city's API is in `captures/openapi.json` (also not in git; get it again from
 | Reviews | Our own (15 findings) and two audits in `debug report/` (never commit that folder). Fixed, each serious one has a story in `tests/integration/test_workflow.py`. Its probes: 26 of 26 pass |
 | Docs and diagrams | Written. Update them when behaviour changes |
 | Docker image | Being built and checked |
-| Railway deployment | **Not done.** Needs the team's account, see section 6 |
+| Railway deployment | **Live**, project `discerning-delight`. Every push to `main` is deployed. Logins, restart and login limits are checked there. No city event has reached it yet |
 
-Results on the real Test Runner before the review's fixes:
+Results on the real Test Runner. They show what we tested, they are no measure of accuracy:
 
 | Problem | Result |
 |---|---|
 | test-1 to test-6 (D1 to D12) | Every case decided correctly |
-| test-7 and test-8 at 9 s per minute | Every case decided correctly, no failed events, about $0.0016 per case |
+| test-7 and test-8 at 9 s per minute, commit `3c5f53d` | 14 of 14 cases as we expect them, 123 of 123 events, $0.0008 to $0.0036 per case. In one earlier run an honest tutor's release was refused, see section 7 |
 | Restart drill during test-8 | Killed for 25 seconds: 80 of 80 events handled, no double freeze, freezes confirmed again under the new rule |
 | A bank that did not answer (504) | The freeze was found in the bank's own list and not sent twice |
 
@@ -68,20 +68,21 @@ cd backend
 
 ## 5. What is left, in order
 
-1. **Railway deployment** (section 6). Groq is now set up and answers; it is the third model.
-2. **Docker image:** run `golden-hour:check` against the local database and open the portal.
-3. **Deploy** (section 6), then the Evaluator's `CITY_URL` and `CITY_KEY`, then check that
-   `GET /v1/documents` answers from the deployed service.
-4. **Look at every screen** in both roles with real data, also on a phone width.
-5. **Private logs:** search the logs of a full run for a phone number.
-6. **Submission:** form, logins for admin, BCB and NEON, turn off auto-deploy, open the repository.
+1. **Evaluator:** put its `CITY_URL` and `CITY_KEY` on Railway and deploy. Until then the live service
+   gets no events. Then check that `GET /v1/documents` works from there and watch the first case.
+2. **Model keys on Railway:** proven only by the first real message. See the admin panel, LLM cost.
+3. **Live screens with a real case:** case page, money map, and the same case as BCB and as NEON.
+4. **Private logs:** search the Railway logs for a phone number after the first run.
+5. **Visual diagrams** in `docs/diagrams/visual/`: check and commit them before 4:00 PM.
+6. **Submission:** open the repository to the judges, turn off auto-deploy after the last push, send
+   the form by 3:50 PM. The text is ready in `captures/submission_form.md` (not in git).
 
 If time is short, cut in this order: officer corrections, money map polish, admin charts. Never cut
 the restart drill, bank visibility or the case record.
 
 ## 6. What only the team can do
 
-- Passwords in `backend/.env` and on Railway: `ADMIN_PASSWORD`, `BCB_PASSWORD`, `NEON_PASSWORD`.
+- The three passwords live only on Railway and in the team's own notes.
 - Railway: new project from the GitHub repository, add PostgreSQL, set the variables
   (`DATABASE_URL=${{Postgres.DATABASE_URL}}`, `CITY_URL`, `CITY_KEY`, `GEMINI_API_KEY`,
   `GROQ_API_KEY`, `FINGERPRINT_SALT` (any long random text),
