@@ -73,6 +73,27 @@ at once that the money is safe.
 Each case shows one number: the list price of its model calls. Clear cases need two calls, doubtful
 ones three. We use free keys today, so it is an estimate.
 
+**Stolen and honest money are mixed in one account. Which money moved on?**
+We assume the stolen part moves first, and when several sources merge we count the shorter way back
+to the victim. That follows the money further and misses less. The price is that we look at more
+accounts, so each one is judged on its own before anything is frozen. Show: `domain/tracing.py`.
+
+**Can two weak cases convince each other?**
+No. Another case counts as proof only if it suspects the account without the help of other victims.
+
+**Can a thief send a paper to get the money back?**
+A transfer receipt counts for nothing, because it only shows that the money came. An invoice, a
+contract or a payslip with the exact amount helps, but not against a victim's report or strong signs
+of theft. We can't check whether a paper is genuine, and the record says what it rests on.
+
+**Where are the limits of this design?**
+- One process. The railway.json file pins it to one replica, because a second one would take over the
+  first one's events. Two would need leases on the tables. Deploy only between runs.
+- A look at a case keeps its database connection while a model thinks. With 8 events at once the pool
+  of 40 is enough, and `/health` shows how many are busy. For more, the calls would move out.
+- To find out whether a payment already belongs to a case, we read all theft cases of the run. That
+  is fine for hundreds. For more it needs an index on the payments in the case state.
+
 **What would you improve first?**
 Learn the points from officers' corrections once there are enough of them, add a second factor for
 officers, and run two processes with leases.

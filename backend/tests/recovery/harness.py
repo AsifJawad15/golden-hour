@@ -208,6 +208,16 @@ class World:
         async with self.database.transaction() as session:
             return len((await session.scalars(select(table).where(*conditions))).all())
 
+    async def is_handling(self, n: int) -> bool:
+        """Is event `n` being handled right now, and is everything before it finished?
+
+        Waiting for any WORKING event is not enough: it may be the start of the run.
+        """
+        before = await self.count(InboxEvent, InboxEvent.n < n, InboxEvent.status != "DONE")
+        return not before and bool(
+            await self.count(InboxEvent, InboxEvent.n == n, InboxEvent.status == "WORKING")
+        )
+
     async def events(self, *conditions: Any) -> list[InboxEvent]:
         """Stored events that meet the conditions, in the order they came."""
         async with self.database.transaction() as session:

@@ -2,10 +2,14 @@ flowchart LR
   DEV["Our laptop<br/>Test Runner in Docker"] -- "git push" --> GH["GitHub monorepo"]
   GH --> RW
   subgraph RW["Railway"]
-    APP["One container<br/>FastAPI + React build<br/>restarts by itself"]
+    MIG["Start: alembic upgrade head<br/>brings the tables up to date"]
+    APP["Exactly one container (numReplicas = 1)<br/>FastAPI + React build + worker loops<br/>restarts by itself"]
     PG[("Postgres<br/>survives restarts")]
+    MIG --> APP
+    MIG --> PG
     APP <--> PG
   end
   EVAL["Byte City Evaluator"] <-- "events and API calls" --> APP
   JUDGE["Judges and officers"] -- "HTTPS" --> APP
-  APP --> GEM["Gemini API"]
+  APP --> GEM["Gemini API<br/>two models"]
+  APP -. "only when both are busy,<br/>text only" .-> GROQ["Groq API<br/>optional"]

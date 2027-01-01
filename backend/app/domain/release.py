@@ -62,6 +62,9 @@ POINTS = {
     "SOME_THEFT_SIGNS": -15,
     "STRONG_THEFT_SIGNS": -50,
 }
+# Papers that give a reason for a payment. A transfer receipt only repeats what the bank's own
+# record says, and a thief has one too. A police report tells a victim's side.
+REASON_PAPERS = frozenset({"INVOICE", "PAYSLIP"})
 REGULAR_MONTHS = 2  # a payer who paid in this many earlier months pays regularly
 REGULAR_INCOME = frozenset({"SALARY", "RENT"})  # these come from the same payer each month
 

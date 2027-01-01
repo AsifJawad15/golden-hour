@@ -20,6 +20,8 @@
 | A rule changes in the middle of the night | The new document counts for this run. Freezes under review are confirmed again, because cases with frozen money stay open | `application/rule_change.py` | `tests/integration/test_workflow.py`, Test Runner `D12` |
 | We froze an honest person's money | New evidence is weighed on every look, and we lift our own freeze. If the bank refuses, the report says that an officer must do it | `application/freezing.py` | `tests/integration/test_workflow.py` |
 | A temporary freeze ends sooner than the bank's paper says | We renew early, learn the real time and say so in the record | `application/freezing.py` | `tests/integration/test_workflow.py` |
+| A bank's real limits differ from its paper, and we are restarted | What we learned is stored with the run | `application/handler.py` | `tests/integration/test_workflow.py` |
+| One bank doesn't answer, and the money is already at the next bank | Only the unclear account waits. The next one is frozen at once | `application/freezing.py` | `tests/integration/test_workflow.py` |
 | Money leaves while the bank decides | Only stolen money that a freeze really holds counts as saved | `application/closing.py` | `tests/integration/test_workflow.py` |
 | The night ends with a case open | In the last three minutes every case is closed with what is really known. The next look is never planned past that moment | `application/theft_case.py` | Test Runner runs |
 

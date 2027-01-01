@@ -4,9 +4,15 @@ flowchart TB
   C -- "fails" --> Z["Share nothing"]
   B -- "yes" --> D["Find the payment that is frozen"]
   D --> E["Ask where the money came from"]
-  E --> F{"Do the bank records<br/>support the story?"}
-  F -- "same payer as in earlier months,<br/>fits salary, tuition or sales" --> G["Lift the freeze, say sorry"]
-  F -- "never paid before,<br/>wrong employer, signs of theft" --> H["Freeze stays, say what would help"]
+  E --> W["Compare the memo with the caller's own words,<br/>not only with the model's label"]
+  W --> F{"Points for and against.<br/>30 would lift the freeze"}
+  F -- "regular payer +40, steady trade +45,<br/>usual amount +10, memo fits +10" --> R{"Does the bank's own<br/>release rule have all it wants?"}
+  F -- "payer reported a theft -25,<br/>strong signs of theft -50" --> H["Freeze stays, say what would help"]
+  F -- "only a first payment,<br/>nothing proves it" --> P["Ask for a paper, once"]
+  P -- "invoice, contract or payslip with<br/>this exact amount: +50" --> R
+  P -- "other amount: -30.<br/>A transfer receipt, which a thief<br/>has too: nothing" --> H
+  R -- "something is missing" --> E2["Ask for it"] --> R
+  R -- "yes" --> G["Lift the freeze and tell the owner"]
 
   classDef no fill:#fbe3e0,stroke:#b23b2e,color:#3d100b
   classDef ok fill:#e2f1e7,stroke:#2f7d4f,color:#0f2e1c

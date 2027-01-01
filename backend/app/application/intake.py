@@ -37,6 +37,7 @@ from app.infrastructure.db.tables import (
 
 BY_RULES = "rules"  # Claim.read_by when no model was available
 SECONDS_TO_WAIT_FOR_A_MODEL = (8, 15)
+SECONDS_FOR_A_CLEAR_THEFT = 12.0
 TITLES = {
     "THEFT": "Reported stolen money",
     "RELEASE": "Asks for frozen money back",
@@ -110,7 +111,13 @@ class Intake:
             message.text,
             caller,
             message.transfer_ref,
-            CallContext(run_id=run.id, message_id=message.id, urgent=bool(message.transfer_ref)),
+            CallContext(
+                run_id=run.id,
+                message_id=message.id,
+                urgent=bool(message.transfer_ref),
+                # With the payment named, key words are enough to start. A model reads it later.
+                patience=SECONDS_FOR_A_CLEAR_THEFT if message.transfer_ref else None,
+            ),
         )
         prefetch = [records.history(a) for a in caller.accounts]
         if message.transfer_ref:

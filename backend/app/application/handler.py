@@ -10,7 +10,8 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import cast, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 
 from app.application.case_desk import CaseDesk, CaseFile
 from app.application.identity_case import IdentityCase
@@ -138,14 +139,22 @@ class EventHandler:
             await take_answer(self.desk, file, info, payload["message_id"], payload)
         await self._look(run, case_id)
 
-    def _learn_real_life(self, file: CaseFile, freeze: FreezeRecord, ended: datetime) -> None:
+    async def _learn_real_life(self, file: CaseFile, freeze: FreezeRecord, ended: datetime) -> None:
         """Believe the bank's system over its paper when a freeze ends earlier than written."""
         planned = int(file.state.noted.get(f"life:{freeze.freeze_id}", 0))
         if not freeze.expires_at or not planned or not freeze.basis:
             return
         real = planned - _minutes(freeze.expires_at - ended)
         if 0 < real < planned:
-            self.desk.real_minutes[(file.run.id, freeze.basis)] = real
+            learned = {freeze.basis: real}
+            file.real_minutes |= learned
+            await file.session.execute(
+                update(Run)
+                .where(Run.id == file.run.id)
+                # Adds to what other cases learned, instead of replacing it.
+                .values(real_minutes=Run.real_minutes.op("||")(cast(learned, JSONB)))
+                .execution_options(synchronize_session=False)
+            )
             file.note(
                 "RULE",
                 f"{freeze.bank}'s temporary freezes really last {real} minutes",
@@ -166,7 +175,7 @@ class EventHandler:
             mine = next(f for f in file.freezes if f.freeze_id == payload["freeze_id"])
             if mine.status != "LAPSED":
                 mine.status = "LAPSED"
-                self._learn_real_life(file, mine, datetime.fromisoformat(payload["at"]))
+                await self._learn_real_life(file, mine, datetime.fromisoformat(payload["at"]))
                 file.note(
                     "RESULT",
                     f"The temporary freeze on {mine.account_id} ended",

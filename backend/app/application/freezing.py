@@ -100,10 +100,13 @@ class Freezer:
         """Freeze the stolen money in one account, the way its bank allows it."""
         waiting = [
             a
-            for kind in ("REQUEST_FREEZE", "ESCALATE", "LIST_REQUESTS")
-            for a in file.live(kind)
-            if kind == "LIST_REQUESTS" or a.params["account_id"] == account_id
+            for kind in ("REQUEST_FREEZE", "ESCALATE")
+            for a in file.live(kind, account_id=account_id)
         ]
+        # A list covers the whole case, but only the account we asked it for waits. The outbox
+        # also asks for lists, to settle one unclear request. That one is waiting already.
+        asked = _list_key(account_id)
+        waiting += [a for a in file.live("LIST_REQUESTS") if a.idempotency_key.endswith(asked)]
         needed = self._unprotected(file, picture, account_id)
         too_late = file.run.ends_at and file.now + FREEZE_TAKES > file.run.ends_at
         if waiting or needed < TOO_SMALL or too_late:
@@ -268,10 +271,13 @@ class Freezer:
 
     def _unprotected(self, file: CaseFile, picture: Picture, account_id: str) -> int:
         """Stolen money in the account that no freeze holds yet, as far as it is still there."""
-        if any(f.status == "RELEASED" for f in file.freezes if f.account_id == account_id):
-            return 0  # somebody looked closely and gave this money back: never freeze it again
+        # Somebody looked closely and gave this money back, so it is never frozen again. Other
+        # stolen money that reached the same account still is.
+        given_back = sum(
+            f.amount for f in file.freezes if f.account_id == account_id and f.status == "RELEASED"
+        )
         resting = picture.trace.resting.get(account_id, 0)
-        needed = resting - sum(f.amount for f in file.holding(account_id))
+        needed = resting - given_back - sum(f.amount for f in file.holding(account_id))
         account = picture.accounts[account_id]
         if account.balance is not None:
             frozen = sum(f.amount for f in account.freezes if f.status in ("ACTIVE", "STARTING"))
@@ -294,7 +300,7 @@ class Freezer:
         return await file.act(
             "LIST_REQUESTS",
             {},
-            key=f"list:{account_id}",
+            key=_list_key(account_id),
             title="Asked the banks which freeze requests they have for this case",
             reason="A bank says it already has one for this account.",
         )
@@ -426,6 +432,11 @@ class Freezer:
                 documents=[rulebook.release.basis] if rulebook.release else [],
                 evidence=list(plan.evidence),
             )
+
+
+def _list_key(account_id: str) -> str:
+    """The key of our question what the banks have for this account."""
+    return f"list:{account_id}"
 
 
 def _is_wrong(picture: Picture, freeze: FreezeRecord) -> bool:

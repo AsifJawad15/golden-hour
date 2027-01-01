@@ -4,7 +4,9 @@ City Notice 2 asks for a full check before a release, and every bank wants the o
 explanation to fit its records. Owning the account is necessary, never sufficient.
 """
 
+from dataclasses import replace
 from datetime import timedelta
+from typing import Any
 
 from sqlalchemy import select
 
@@ -29,6 +31,7 @@ from app.domain.models import (
     Transfer,
 )
 from app.domain.release import (
+    REASON_PAPERS,
     ReleaseAssessment,
     ReleaseVerdict,
     assess_release,
@@ -40,6 +43,10 @@ from app.infrastructure.db.tables import Case, CaseAccount, FreezeRecord
 
 LOOK_AGAIN = timedelta(minutes=2)
 CLOSE_BEFORE_END = timedelta(minutes=3)
+NO_REASON_PAPER = (
+    "The caller sent a paper that shows that money arrived, not why. An invoice, a contract or a "
+    "payslip would."
+)
 
 
 class ReleaseCase:
@@ -96,6 +103,8 @@ class ReleaseCase:
                 + [e.text for e in file.evidence if e.kind == EvidenceKind.STATEMENT and e.text]
             ),
         )
+        if any(facts["kind"] not in REASON_PAPERS for facts in _papers(file)):
+            seen = replace(seen, unsure=(*seen.unsure, NO_REASON_PAPER))
         self._record(file, account, freeze, seen)
         if could_be_proven(seen) and not self._must_close(file):
             why = "A first payment can be honest. An invoice or a contract could show it."
@@ -134,9 +143,9 @@ class ReleaseCase:
     def _paper_fits(file: CaseFile, payment: AccountTransfer | None) -> bool | None:
         """Does a paper from the caller agree with the bank's record? None without a paper."""
         papers = [
-            e.facts
-            for e in file.evidence
-            if e.kind == EvidenceKind.FILE and e.facts.get("readable") and e.facts.get("amounts")
+            facts
+            for facts in _papers(file)
+            if facts["kind"] in REASON_PAPERS and facts["amounts"] and not facts.get("altered")
         ]
         if payment is None or not papers:
             return None
@@ -275,3 +284,10 @@ class ReleaseCase:
             report=f"Freeze {file.state.freeze_id} no longer holds money, so nothing was lifted.",
             why="The freeze had already ended when we looked.",
         )
+
+
+def _papers(file: CaseFile) -> list[dict[str, Any]]:
+    """What we read from the caller's files, as far as they could be read."""
+    return [
+        e.facts for e in file.evidence if e.kind == EvidenceKind.FILE and e.facts.get("readable")
+    ]

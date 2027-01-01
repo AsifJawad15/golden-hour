@@ -123,7 +123,7 @@ async def _take_in(
                     status="WAITING" if later else "OK",
                 )
         case "REQUEST_FREEZE":
-            _freeze_answered(desk, file, action, result)
+            _freeze_answered(file, action, result)
         case "CONFIRM_FREEZE":
             _confirm_answered(file, action, result)
         case "RELEASE_FREEZE":
@@ -135,7 +135,7 @@ async def _take_in(
         case "WATCH_ACCOUNT":
             file.note("RESULT", f"Watching {action.params['account_id']} for new transfers")
         case "LIST_REQUESTS":
-            _adopt_known_freezes(desk, file, result)
+            _adopt_known_freezes(file, result)
 
 
 # --- Callers --------------------------------------------------------------------------
@@ -160,6 +160,8 @@ async def take_answer(
             _in_context(writer.text, info, text), caller, None, file.context(urgent=True)
         )
         facts["claim"] = claim_to_json(claim)
+    if info == CallerInfo.ONE_TIME_CODE:
+        facts["code_matches"] = _code_matches(file, text)
     added = await file.add_evidence(
         answer["evidence_id"],
         EvidenceKind.STATEMENT,
@@ -170,8 +172,6 @@ async def take_answer(
     )
     if not added:
         return
-    if info == CallerInfo.ONE_TIME_CODE:
-        facts["code_matches"] = _code_matches(file, text)
     file.state.file_refs += [
         ref.upper() for ref in TRANSFER_REF.findall(text) if ref.upper() not in file.state.file_refs
     ]
@@ -234,6 +234,7 @@ async def read_attachment(
             "refs": list(seen.transfer_refs),
             "amounts": list(seen.amounts),
             "readable": seen.readable,
+            "altered": "LOOKS_ALTERED" in seen.warnings,
         },
     )
     file.state.file_refs += [r for r in seen.transfer_refs if r not in file.state.file_refs]
@@ -349,21 +350,16 @@ def _bank_of(file: CaseFile, action: OutboxAction) -> str | None:
     return action.params.get("bank_hint")
 
 
-def _freeze_answered(
-    desk: CaseDesk, file: CaseFile, action: OutboxAction, result: dict[str, Any]
-) -> None:
+def _freeze_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
     """The bank answered a freeze request."""
     account_id, amount = action.params["account_id"], action.params["amount"]
     if result.get("status") != "ACCEPTED":
         _rejected(file, action, result, f"to freeze {taka(amount)} in {account_id}")
         return
-    store_freeze(
-        desk, file, action, result["freeze_id"], result["kind"], result.get("renewed", False)
-    )
+    store_freeze(file, action, result["freeze_id"], result["kind"], result.get("renewed", False))
 
 
 def store_freeze(
-    desk: CaseDesk,
     file: CaseFile,
     action: OutboxAction,
     freeze_id: str,
@@ -374,7 +370,7 @@ def store_freeze(
     account_id, amount = action.params["account_id"], action.params["amount"]
     basis = action.params["basis"]
     written = int(file.state.noted.get(f"lasts:{basis}", 0))
-    lasts = min(written, desk.real_minutes.get((file.run.id, basis), written))
+    lasts = min(written, file.real_minutes.get(basis, written))
     file.state.noted[f"life:{freeze_id}"] = str(lasts)
     # The bank's own time counts, not the moment we got round to reading the result.
     since = (action.ready_at or file.now).astimezone(file.now.tzinfo)
@@ -463,7 +459,7 @@ async def _approval_answered(file: CaseFile, action: OutboxAction, result: dict[
     )
 
 
-def _adopt_known_freezes(desk: CaseDesk, file: CaseFile, result: dict[str, Any]) -> None:
+def _adopt_known_freezes(file: CaseFile, result: dict[str, Any]) -> None:
     """A bank may hold a freeze whose confirmation never reached us. Take it into the record."""
     known = {f.freeze_id for f in file.freezes}
     for request in result.get("requests", []):
@@ -474,4 +470,4 @@ def _adopt_known_freezes(desk: CaseDesk, file: CaseFile, result: dict[str, Any])
             "REQUEST_FREEZE", account_id=request["account_id"], amount=request["amount"]
         )
         if sent:
-            store_freeze(desk, file, sent[-1], freeze_id, request["kind"], False)
+            store_freeze(file, sent[-1], freeze_id, request["kind"], False)

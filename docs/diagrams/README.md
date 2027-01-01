@@ -143,7 +143,9 @@ sequenceDiagram
   E-->>C: 200 at once (the city waits only 5 seconds)
   W->>H: handle the event
   alt it fails
-    W->>W: try again, at most 3 times, then mark FAILED for the admin
+    W->>W: try again, at most 3 times (10 times for BANK_JOINED,<br/>because the clock starts only when every bank is connected),<br/>then mark FAILED for the admin
+  else a result whose action we don't know yet
+    W->>DB: back to PENDING. Waiting up to 10 city minutes<br/>is not counted as a failed try
   else it works
     W->>DB: mark DONE
   end
@@ -189,19 +191,28 @@ flowchart TB
   E --> G["Speaks against theft<br/>paid before, honest shop,<br/>genuine agent, regular payment"]
   F --> S["Points add up, each with a reason"]
   G --> S
-  S --> H{"Band"}
-  H -- "HIGH" --> I["Freeze the stolen amount only"]
-  H -- "MIDDLE: not sure" --> J["Freeze now, because it can be undone,<br/>ask how it happened, check again"]
+  S --> Q{"Sounds like a quarrel over goods,<br/>and no account is a clear suspect?"}
+  Q -- "yes" --> Q2["Freeze nobody. Ask how it happened.<br/>No sign of a theft comes: reject"]
+  Q -- "no" --> H{"Band"}
+  H -- "HIGH, from 65" --> I["Freeze the stolen amount only"]
+  H -- "MIDDLE, from 35: not sure" --> J["Freeze now, because it can be undone,<br/>ask how it happened, check again"]
+  H -- "up to 12 points below" --> HEAR["Ask how it happened first.<br/>It may be a trick we have no sign for"]
   H -- "LOW" --> K["No freeze. Explain why"]
+  HEAR --> L
   J --> L{"New evidence"}
   L -- "supports theft" --> I
   L -- "speaks against it" --> M["Lift our own freeze"]
+  OP["Model compares story and records:<br/>15 points at most. It makes a theft a quarrel<br/>only if the caller said so too"] --> L
   I --> N["Watch the account.<br/>If money moves on, follow it"] --> D
+  I --> SAFE["Tell the owner at once that the money is safe.<br/>The case stays open until 3 minutes before the end,<br/>because a bank can still change its rule"]
+  RB["Message read by key words, no model had time:<br/>act now, read it again every 2 minutes, 5 times"] --> D
 
   classDef yes fill:#fbe3e0,stroke:#b23b2e,color:#3d100b
   classDef no fill:#e2f1e7,stroke:#2f7d4f,color:#0f2e1c
+  classDef ai fill:#fde9c8,stroke:#b7791f,color:#3b2a06
   class F,I,J yes
-  class G,K,M no
+  class G,K,M,Q2,SAFE no
+  class OP,RB ai
 ```
 
 ## 4. Following the money: an example
@@ -246,14 +257,19 @@ flowchart TB
   F3 --> P["Plan the request"]
   P --> P1["BCB: one request per account,<br/>approval above 100,000"]
   P --> P2["DOEL: at most 50,000 in one request"]
-  P --> P3["NEON: police report above 25,000,<br/>else a 30-minute temporary freeze"]
+  P --> P3["NEON: police report above 25,000,<br/>until then a temporary freeze"]
   P --> P4["OHB: account check,<br/>NIGHT channel from 23:30 to 06:00"]
   P --> P5["SKY: trace and statement,<br/>shows only basic facts"]
-  CH["RULE_CHANGE during a run"] --> R
+  CH["RULE_CHANGE during a run"] --> CHM["Model reads the new text at once"]
+  CHM -- "every quote found" --> R
+  CHM -- "no model has time" --> PAT["Fixed patterns read it.<br/>Marked uncertain in the case record"] --> R
   CH --> RE["Freezes under review:<br/>confirm again under the new rule"]
+  P --> API{"Does the bank do<br/>what its paper says?"}
+  API -- "refuses: wants more proof" --> MORE["Believe the bank.<br/>Get the proof, never repeat the same request"]
+  API -- "paper says 30 minutes,<br/>the freeze ended after 20" --> LEARN["Believe the bank. Store the real time.<br/>Every temporary freeze is renewed<br/>after 30 percent of its life"]
 
   classDef ai fill:#fde9c8,stroke:#b7791f,color:#3b2a06
-  class X ai
+  class X,CHM ai
 ```
 
 ## 6. Acting when a bank may not answer
@@ -264,17 +280,24 @@ No answer is neither yes nor no. We ask the bank before sending a freeze twice.
 stateDiagram-v2
   direction LR
   [*] --> QUEUED: decision and action<br/>saved together
-  QUEUED --> STARTED: the city took it
-  QUEUED --> QUEUED: 503, bank is down<br/>wait and repeat
-  QUEUED --> UNKNOWN: 504 or silence<br/>it may have worked
-  UNKNOWN --> STARTED: same key again<br/>bank knows the first request
-  UNKNOWN --> CHECKING: freeze only<br/>ask the bank for its list
+  QUEUED --> SENDING: mark saved<br/>before it leaves
+  SENDING --> STARTED: the city took it
+  SENDING --> QUEUED: 503, bank is down<br/>wait and repeat
+  SENDING --> UNKNOWN: 504, silence, or we crashed<br/>it may have worked
+  SENDING --> FAILED: refused for good
+  UNKNOWN --> STARTED: 1. cheapest. The city's own file<br/>of the case shows exactly one<br/>action we don't know
+  UNKNOWN --> STARTED: 2. not a freeze<br/>same key again is harmless
+  UNKNOWN --> CHECKING: 3. a freeze<br/>ask the bank for its list
   CHECKING --> DONE: found there, adopt it
-  CHECKING --> QUEUED: not there<br/>safe to send again
-  STARTED --> DONE: result event arrives
-  QUEUED --> FAILED: refused for good
+  CHECKING --> QUEUED: not there<br/>only now send it again
+  UNKNOWN --> FAILED: the case or the run<br/>is over by now
+  STARTED --> DONE: result event arrives,<br/>or we fetch a late one
   DONE --> [*]
   FAILED --> [*]
+  note right of SENDING
+    SENDING is a mark on the QUEUED row.
+    CHECKING is an UNKNOWN freeze that waits for a list.
+  end note
 ```
 
 ## Giving frozen money back
@@ -288,9 +311,15 @@ flowchart TB
   C -- "fails" --> Z["Share nothing"]
   B -- "yes" --> D["Find the payment that is frozen"]
   D --> E["Ask where the money came from"]
-  E --> F{"Do the bank records<br/>support the story?"}
-  F -- "same payer as in earlier months,<br/>fits salary, tuition or sales" --> G["Lift the freeze, say sorry"]
-  F -- "never paid before,<br/>wrong employer, signs of theft" --> H["Freeze stays, say what would help"]
+  E --> W["Compare the memo with the caller's own words,<br/>not only with the model's label"]
+  W --> F{"Points for and against.<br/>30 would lift the freeze"}
+  F -- "regular payer +40, steady trade +45,<br/>usual amount +10, memo fits +10" --> R{"Does the bank's own<br/>release rule have all it wants?"}
+  F -- "payer reported a theft -25,<br/>strong signs of theft -50" --> H["Freeze stays, say what would help"]
+  F -- "only a first payment,<br/>nothing proves it" --> P["Ask for a paper, once"]
+  P -- "invoice, contract or payslip with<br/>this exact amount: +50" --> R
+  P -- "other amount: -30.<br/>A transfer receipt, which a thief<br/>has too: nothing" --> H
+  R -- "something is missing" --> E2["Ask for it"] --> R
+  R -- "yes" --> G["Lift the freeze and tell the owner"]
 
   classDef no fill:#fbe3e0,stroke:#b23b2e,color:#3d100b
   classDef ok fill:#e2f1e7,stroke:#2f7d4f,color:#0f2e1c
@@ -350,11 +379,15 @@ flowchart LR
   DEV["Our laptop<br/>Test Runner in Docker"] -- "git push" --> GH["GitHub monorepo"]
   GH --> RW
   subgraph RW["Railway"]
-    APP["One container<br/>FastAPI + React build<br/>restarts by itself"]
+    MIG["Start: alembic upgrade head<br/>brings the tables up to date"]
+    APP["Exactly one container (numReplicas = 1)<br/>FastAPI + React build + worker loops<br/>restarts by itself"]
     PG[("Postgres<br/>survives restarts")]
+    MIG --> APP
+    MIG --> PG
     APP <--> PG
   end
   EVAL["Byte City Evaluator"] <-- "events and API calls" --> APP
   JUDGE["Judges and officers"] -- "HTTPS" --> APP
-  APP --> GEM["Gemini API"]
+  APP --> GEM["Gemini API<br/>two models"]
+  APP -. "only when both are busy,<br/>text only" .-> GROQ["Groq API<br/>optional"]
 ```

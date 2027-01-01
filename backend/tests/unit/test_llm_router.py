@@ -89,6 +89,22 @@ async def test_all_models_down_gives_none_quickly() -> None:
         assert await fake.router(total_seconds=3).ask(ASK, accept, ANY) is None
 
 
+async def test_a_caller_in_a_hurry_gets_an_early_no() -> None:
+    """A theft with a named payment can start by key words, so it must not wait for a rest."""
+    busy = httpx.Response(429, headers={"retry-after": "3"})
+    fake = FakeGemini(first=[busy, gemini_answer({"ok": 1})], second=[busy])
+    async with asyncio.timeout(1):
+        assert await fake.router(total_seconds=30).ask(ASK, accept, CallContext(patience=2)) is None
+
+
+async def test_the_health_page_can_show_which_models_rest() -> None:
+    busy = httpx.Response(429, headers={"retry-after": "9"})
+    router = FakeGemini(first=[busy], second=[gemini_answer({"ok": 2})]).router()
+    await router.ask(ASK, accept, ANY)
+    resting = router.resting()
+    assert 8 < resting["first"] <= 9 and resting["second"] == 0
+
+
 async def test_no_keys_means_no_models_and_no_error() -> None:
     assert await no_models().ask(ASK, accept, ANY) is None
 

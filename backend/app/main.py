@@ -44,7 +44,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     http = httpx.AsyncClient()
     city = CityClient(settings.city_url, settings.city_key, settings.fingerprint_salt)
     recorder = CallRecorder(db)
-    reader = LlmReader(build_router(settings, http, recorder))
+    router = build_router(settings, http, recorder)
+    reader = LlmReader(router)
     library = DocumentLibrary(db, reader)
     desk = CaseDesk(db, city, reader, library, city_now)
     handler = EventHandler(desk)
@@ -86,6 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def health() -> JSONResponse:
         """Alive and able to work. The host sends traffic to a new version only after a 200."""
         snapshot = await supervisor.health()
+        snapshot["database_connections"] = db.in_use()
+        snapshot["models_rest_seconds"] = router.resting()
         return JSONResponse(snapshot, status_code=200 if snapshot["ok"] else 503)
 
     if FRONTEND.is_dir():

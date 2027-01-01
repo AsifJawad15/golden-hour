@@ -127,8 +127,8 @@ class TheftCase:
 
     async def _read_again(self, file: CaseFile) -> None:
         """Replace a reading by key words as soon as a model has time for it."""
-        if not self._can_read_again(file):
-            return
+        if not self._can_read_again(file) or not file.actions:
+            return  # the first look never waits for a model: the money is moving
         message = file.claims()[0][0]
         file.state.read_again += 1
         caller = Caller(

@@ -7,8 +7,9 @@ ends there: what an honest shop does with its takings is not our business.
 import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.application.case_desk import CaseFile
 from app.application.ports import RuleLibrary
@@ -25,7 +26,13 @@ from app.domain.models import (
 )
 from app.domain.report_check import ReportCheck
 from app.domain.rulebook import resolve_rulebook
-from app.domain.signals import AccountContext, PastCorrection, assess_account
+from app.domain.signals import (
+    MIDDLE_FROM,
+    OTHER_VICTIMS,
+    AccountContext,
+    PastCorrection,
+    assess_account,
+)
 from app.domain.tracing import trace_all
 from app.infrastructure.db.tables import Case, CaseAccount, Correction
 
@@ -140,22 +147,30 @@ async def _assess(file: CaseFile, picture: Picture, account_id: str) -> Assessme
 
 
 async def _other_reports(file: CaseFile, account_id: str) -> int:
-    """Independent victims in this run whose money also reached this account."""
-    return (
-        await file.session.scalar(
-            select(func.count(func.distinct(Case.victim_account)))
-            .join(CaseAccount, CaseAccount.case_id == Case.id)
-            .where(
-                CaseAccount.run_id == file.run.id,
-                CaseAccount.account_id == account_id,
-                CaseAccount.role == "SUSPECT",
-                Case.id != file.case.id,
-                Case.victim_account.is_not(None),
-                Case.victim_account != (file.case.victim_account or ""),
-            )
+    """Independent victims in this run whose money also reached this account.
+
+    Another case counts only if it suspects the account on its own. Otherwise two weak cases
+    would raise each other: each would be the other's only proof.
+    """
+    rows = await file.session.execute(
+        select(Case.victim_account, CaseAccount.score, CaseAccount.reasons)
+        .join(CaseAccount, CaseAccount.case_id == Case.id)
+        .where(
+            CaseAccount.run_id == file.run.id,
+            CaseAccount.account_id == account_id,
+            CaseAccount.role == "SUSPECT",
+            Case.id != file.case.id,
+            Case.victim_account.is_not(None),
+            Case.victim_account != (file.case.victim_account or ""),
         )
-        or 0
     )
+    return len({victim for victim, score, reasons in rows if _stands_alone(score, reasons)})
+
+
+def _stands_alone(score: int | None, reasons: list[dict[str, Any]] | None) -> bool:
+    """Would this account still be suspect without the reports of other victims?"""
+    borrowed = sum(r["points"] for r in reasons or [] if r["code"] in OTHER_VICTIMS)
+    return (score or 0) - borrowed >= MIDDLE_FROM
 
 
 async def _corrections(file: CaseFile, bank: Bank) -> tuple[PastCorrection, ...]:

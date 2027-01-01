@@ -24,12 +24,7 @@ async def test_events_that_were_being_handled_are_handled_again(world: World) ->
     run = await world.running()
     world.handler.slow[4] = 60  # the crash comes in the middle of this message
     world.city.message(run, "MSG-1")
-    await world.until(
-        lambda: world.count(InboxEvent, InboxEvent.status == "WORKING", InboxEvent.n == 4)
-    )
-    await world.until(
-        lambda: world.count(InboxEvent, InboxEvent.status == "DONE", InboxEvent.n < 4)
-    )
+    await world.until(lambda: world.is_handling(4))
     await world.crash()
     assert await world.count(InboxEvent, InboxEvent.status == "WORKING") == 1
 

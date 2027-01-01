@@ -92,11 +92,16 @@ class ModelRouter:
         """False when no key is set."""
         return bool(self._lanes)
 
+    def resting(self) -> dict[str, float]:
+        """Seconds until each model may be asked again. 0 = ready. For the health page."""
+        now = self._clock()
+        return {lane.model.name: round(max(0.0, lane.rests_until - now), 1) for lane in self._lanes}
+
     async def ask[T](
         self, request: ModelRequest, check: Callable[[dict[str, Any]], T], ctx: CallContext
     ) -> Answered[T] | None:
         """The first answer that passes `check`, or None when time or models run out."""
-        deadline = self._clock() + self._total_seconds
+        deadline = self._clock() + (ctx.patience or self._total_seconds)
         able = [lane for lane in self._lanes if request.pdf is None or lane.model.reads_pdf]
         for patience in (SHORT_WAIT_SECONDS, self._total_seconds):
             for lane in tuple(able):

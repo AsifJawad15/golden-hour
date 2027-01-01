@@ -1,14 +1,21 @@
 stateDiagram-v2
   direction LR
   [*] --> QUEUED: decision and action<br/>saved together
-  QUEUED --> STARTED: the city took it
-  QUEUED --> QUEUED: 503, bank is down<br/>wait and repeat
-  QUEUED --> UNKNOWN: 504 or silence<br/>it may have worked
-  UNKNOWN --> STARTED: same key again<br/>bank knows the first request
-  UNKNOWN --> CHECKING: freeze only<br/>ask the bank for its list
+  QUEUED --> SENDING: mark saved<br/>before it leaves
+  SENDING --> STARTED: the city took it
+  SENDING --> QUEUED: 503, bank is down<br/>wait and repeat
+  SENDING --> UNKNOWN: 504, silence, or we crashed<br/>it may have worked
+  SENDING --> FAILED: refused for good
+  UNKNOWN --> STARTED: 1. cheapest. The city's own file<br/>of the case shows exactly one<br/>action we don't know
+  UNKNOWN --> STARTED: 2. not a freeze<br/>same key again is harmless
+  UNKNOWN --> CHECKING: 3. a freeze<br/>ask the bank for its list
   CHECKING --> DONE: found there, adopt it
-  CHECKING --> QUEUED: not there<br/>safe to send again
-  STARTED --> DONE: result event arrives
-  QUEUED --> FAILED: refused for good
+  CHECKING --> QUEUED: not there<br/>only now send it again
+  UNKNOWN --> FAILED: the case or the run<br/>is over by now
+  STARTED --> DONE: result event arrives,<br/>or we fetch a late one
   DONE --> [*]
   FAILED --> [*]
+  note right of SENDING
+    SENDING is a mark on the QUEUED row.
+    CHECKING is an UNKNOWN freeze that waits for a list.
+  end note

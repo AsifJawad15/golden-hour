@@ -57,6 +57,9 @@ class Run(Base):
     seconds_per_minute: Mapped[int | None]
     clock_started_at: Mapped[datetime | None]  # real time at the moment of starts_at
     connected_banks: Mapped[list[Any]] = mapped_column(default=list)
+    # Document id -> how long its temporary freezes really last, when the bank's system ends
+    # them sooner than the document says. Learned during the run.
+    real_minutes: Mapped[dict[str, Any]] = mapped_column(default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     __table_args__ = (Index("ix_runs_city", "city_url", "city_run_id", "created_at"),)

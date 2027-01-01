@@ -11,11 +11,16 @@ flowchart TB
   F3 --> P["Plan the request"]
   P --> P1["BCB: one request per account,<br/>approval above 100,000"]
   P --> P2["DOEL: at most 50,000 in one request"]
-  P --> P3["NEON: police report above 25,000,<br/>else a 30-minute temporary freeze"]
+  P --> P3["NEON: police report above 25,000,<br/>until then a temporary freeze"]
   P --> P4["OHB: account check,<br/>NIGHT channel from 23:30 to 06:00"]
   P --> P5["SKY: trace and statement,<br/>shows only basic facts"]
-  CH["RULE_CHANGE during a run"] --> R
+  CH["RULE_CHANGE during a run"] --> CHM["Model reads the new text at once"]
+  CHM -- "every quote found" --> R
+  CHM -- "no model has time" --> PAT["Fixed patterns read it.<br/>Marked uncertain in the case record"] --> R
   CH --> RE["Freezes under review:<br/>confirm again under the new rule"]
+  P --> API{"Does the bank do<br/>what its paper says?"}
+  API -- "refuses: wants more proof" --> MORE["Believe the bank.<br/>Get the proof, never repeat the same request"]
+  API -- "paper says 30 minutes,<br/>the freeze ended after 20" --> LEARN["Believe the bank. Store the real time.<br/>Every temporary freeze is renewed<br/>after 30 percent of its life"]
 
   classDef ai fill:#fde9c8,stroke:#b7791f,color:#3b2a06
-  class X ai
+  class X,CHM ai

@@ -53,6 +53,7 @@ class CaseFile:
     evidence: list[Evidence]
     actions: list[OutboxAction]
     freezes: list[FreezeRecord]
+    real_minutes: dict[str, int]  # see Run.real_minutes
 
     # --- Reading ------------------------------------------------------------------
 
@@ -203,10 +204,11 @@ class CaseDesk:
         self.library = library
         self.city_now = city_now
         self.actions_added: Callable[[], None] = lambda: None  # wakes the outbox worker
-        # How long a temporary freeze really lasted, when that differs from the bank's paper.
-        self.real_minutes: dict[tuple[uuid.UUID, str], int] = {}
         self._records: dict[uuid.UUID, BankRecords] = {}
-        self._case_locks: defaultdict[uuid.UUID, asyncio.Lock] = defaultdict(asyncio.Lock)
+        # Run -> case -> lock, so that a run's locks can go when it ends.
+        self._case_locks: defaultdict[uuid.UUID, defaultdict[uuid.UUID, asyncio.Lock]] = (
+            defaultdict(lambda: defaultdict(asyncio.Lock))
+        )
         self._run_locks: defaultdict[uuid.UUID, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     def records(self, run: Run) -> BankRecords:
@@ -218,7 +220,12 @@ class CaseDesk:
         return self._run_locks[run.id]
 
     def forget(self, run: Run) -> None:
-        """Free the memory of a run that has ended. Everything that matters is stored."""
+        """Free the memory of a run that has ended. Everything that matters is stored.
+
+        A straggler that still holds an old lock does no harm: the row lock in `open` also keeps
+        two looks at one case apart.
+        """
+        self._case_locks.pop(run.id, None)
         self._records.pop(run.id, None)
         self._run_locks.pop(run.id, None)
 
@@ -227,7 +234,7 @@ class CaseDesk:
         self, run: Run, case_id: uuid.UUID, entered: Callable[[], None] = lambda: None
     ) -> AsyncIterator[CaseFile]:
         """`entered` is called once it is our turn, just before the facts are read."""
-        async with self._case_locks[case_id]:
+        async with self._case_locks[run.id][case_id]:
             entered()
             async with self.db.transaction() as session:
                 # key_share lets the cost recorder add rows that refer to this case meanwhile.
@@ -243,6 +250,9 @@ class CaseDesk:
                     evidence=await _all(session, Evidence, case_id, Evidence.id),
                     actions=await _all(session, OutboxAction, case_id, OutboxAction.created_at),
                     freezes=await _all(session, FreezeRecord, case_id, FreezeRecord.created_at),
+                    real_minutes=await session.scalar(
+                        select(Run.real_minutes).where(Run.id == run.id)
+                    ),
                 )
                 yield file
                 case.state = file.state.dump()

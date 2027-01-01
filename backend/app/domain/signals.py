@@ -115,6 +115,7 @@ POINTS: dict[str, int] = {
 STORY_LIMIT = 15  # a language model's opinion can tip a balance but never decide
 CORRECTION_STEP = 8  # one officer's correction of a similar case
 CORRECTION_LIMIT = 12  # lessons bend the score a little. Records still decide
+OTHER_VICTIMS = frozenset({"OTHER_REPORT", "OTHER_REPORTS"})
 REPORT_CODES = frozenset({"REPORT_CONFIRMED", "REPORT_DOUBTFUL", "STORY"})
 DERIVED_CODES = REPORT_CODES | {"PAST_CORRECTION", "PROTECTED"}  # say nothing about behaviour
 

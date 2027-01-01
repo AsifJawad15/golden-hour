@@ -128,6 +128,7 @@ class CallContext:
     case_id: uuid.UUID | None = None
     message_id: uuid.UUID | None = None
     urgent: bool = False  # possible thefts go ahead of questions when calls are scarce
+    patience: float | None = None  # seconds for all models together; None = the usual limit
 
 
 @dataclass(frozen=True, slots=True)

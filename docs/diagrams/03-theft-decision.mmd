@@ -8,16 +8,25 @@ flowchart TB
   E --> G["Speaks against theft<br/>paid before, honest shop,<br/>genuine agent, regular payment"]
   F --> S["Points add up, each with a reason"]
   G --> S
-  S --> H{"Band"}
-  H -- "HIGH" --> I["Freeze the stolen amount only"]
-  H -- "MIDDLE: not sure" --> J["Freeze now, because it can be undone,<br/>ask how it happened, check again"]
+  S --> Q{"Sounds like a quarrel over goods,<br/>and no account is a clear suspect?"}
+  Q -- "yes" --> Q2["Freeze nobody. Ask how it happened.<br/>No sign of a theft comes: reject"]
+  Q -- "no" --> H{"Band"}
+  H -- "HIGH, from 65" --> I["Freeze the stolen amount only"]
+  H -- "MIDDLE, from 35: not sure" --> J["Freeze now, because it can be undone,<br/>ask how it happened, check again"]
+  H -- "up to 12 points below" --> HEAR["Ask how it happened first.<br/>It may be a trick we have no sign for"]
   H -- "LOW" --> K["No freeze. Explain why"]
+  HEAR --> L
   J --> L{"New evidence"}
   L -- "supports theft" --> I
   L -- "speaks against it" --> M["Lift our own freeze"]
+  OP["Model compares story and records:<br/>15 points at most. It makes a theft a quarrel<br/>only if the caller said so too"] --> L
   I --> N["Watch the account.<br/>If money moves on, follow it"] --> D
+  I --> SAFE["Tell the owner at once that the money is safe.<br/>The case stays open until 3 minutes before the end,<br/>because a bank can still change its rule"]
+  RB["Message read by key words, no model had time:<br/>act now, read it again every 2 minutes, 5 times"] --> D
 
   classDef yes fill:#fbe3e0,stroke:#b23b2e,color:#3d100b
   classDef no fill:#e2f1e7,stroke:#2f7d4f,color:#0f2e1c
+  classDef ai fill:#fde9c8,stroke:#b7791f,color:#3b2a06
   class F,I,J yes
-  class G,K,M no
+  class G,K,M,Q2,SAFE no
+  class OP,RB ai

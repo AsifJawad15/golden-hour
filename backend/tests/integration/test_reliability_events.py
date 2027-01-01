@@ -218,7 +218,7 @@ async def test_health_shows_the_queue_and_every_loop(world: World) -> None:
     run = await world.running()
     world.handler.slow[4] = 30
     world.city.message(run, "MSG-1")
-    await world.until(lambda: world.count(InboxEvent, InboxEvent.status == "WORKING"))
+    await world.until(lambda: world.is_handling(4))
     health = await world.supervisor.health()
     assert health["ok"]
     assert health["queue_depth"] == 1

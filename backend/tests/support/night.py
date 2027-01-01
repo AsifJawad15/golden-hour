@@ -117,6 +117,11 @@ class Night:
         self.handler = EventHandler(self.desk)
         self.run = Run()
 
+    def restart(self) -> None:
+        """Our service stops and starts again: everything that was only in memory is gone."""
+        self.desk = CaseDesk(self.db, self, self, self, lambda run: self.now)
+        self.handler = EventHandler(self.desk)
+
     async def begin(self) -> None:
         """Store a run whose clock is already going."""
         self.run = Run(

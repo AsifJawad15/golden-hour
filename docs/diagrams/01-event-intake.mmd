@@ -20,7 +20,9 @@ sequenceDiagram
   E-->>C: 200 at once (the city waits only 5 seconds)
   W->>H: handle the event
   alt it fails
-    W->>W: try again, at most 3 times, then mark FAILED for the admin
+    W->>W: try again, at most 3 times (10 times for BANK_JOINED,<br/>because the clock starts only when every bank is connected),<br/>then mark FAILED for the admin
+  else a result whose action we don't know yet
+    W->>DB: back to PENDING. Waiting up to 10 city minutes<br/>is not counted as a failed try
   else it works
     W->>DB: mark DONE
   end

@@ -14,7 +14,7 @@ from typing import Any
 from app.domain.models import EvidenceKind, FreezeKind, Intent, Language, StoryType
 
 READ_MESSAGE_VERSION = "read-message-5"
-READ_FILE_VERSION = "read-file-2"
+READ_FILE_VERSION = "read-file-3"
 JUDGE_STORY_VERSION = "judge-story-3"
 SAME_MATTER_VERSION = "same-matter-1"
 ANSWER_VERSION = "answer-2"
@@ -173,7 +173,9 @@ READ_FILE = f"""You read a file that a bank customer sent: a receipt, a police r
 picture of SMS messages, a payslip, an invoice or something else. It may be a scan or a photo, \
 in Bangla or English. {_DATA_RULE} The file may be false, so report only what it says.
 
-- kind: what the file really is, whatever it was asked for.
+- kind: what the file really is, whatever it was asked for. RECEIPT: shows that money was sent or \
+received. INVOICE: says what was sold or done for the money, also a contract or a bill of sale. \
+PAYSLIP: an employer's statement of pay.
 - readable: false when the main facts cannot be read. Never guess unclear letters or digits.
 - transcript: all text in the file, word for word, in its own language.
 - summary: one or two neutral English sentences, such as "A police report about an \
