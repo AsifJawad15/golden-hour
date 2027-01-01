@@ -77,7 +77,10 @@ class City(Protocol):
         """A freeze as it is now."""
 
     async def file(self, run: str, file_id: str) -> bytes:
-        """The bytes of a PDF that a caller or a bank sent."""
+        """The bytes of a PDF that a caller sent."""
+
+    async def download(self, run: str, url: str) -> bytes:
+        """The bytes behind an attachment's own address inside the city's API."""
 
     async def reply(self, run: str, message_id: str, text: str) -> None:
         """Answer a customer's message without opening a case."""

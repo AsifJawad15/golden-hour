@@ -117,6 +117,7 @@ class DocumentLibrary:
             return known
         before = {p.document_id: p for p in await self.policies(run_id)}
         policy, checked_by = await self._read_rules(document, before.get(change.withdrawn), ctx)
+        policy = replace(policy, uncertain="uncertain" in checked_by)
         row = _row(document, policy, checked_by, row_hash) | {"run_id": run_id}
         async with self._views_lock:  # nobody may cache the old rules while we replace them
             async with self._db.transaction() as session:

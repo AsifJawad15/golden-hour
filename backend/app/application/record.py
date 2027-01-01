@@ -24,6 +24,7 @@ async def record_picture(file: CaseFile, picture: Picture) -> None:
     await _accounts(file, picture)
     await _trace_step(file, picture)
     _summary(file, picture)
+    file.state.corrections_used = _corrections_used(picture)
 
 
 async def _hops(file: CaseFile, picture: Picture) -> None:
@@ -177,24 +178,25 @@ def rule_sentence(rulebook: Rulebook, explanation: str) -> str:
     return f"{explanation} Set aside: {aside}." if aside else explanation
 
 
-async def record_corrections(file: CaseFile, picture: Picture, known: dict[str, tuple]) -> None:
-    """Show which officer corrections shaped this case."""
+def _corrections_used(picture: Picture) -> list[dict[str, str]]:
+    """Which officer corrections shaped this case, for the portal to show."""
     used = []
     for account_id, seen in picture.assessments.items():
-        codes = [r.code for r in seen.reasons]
-        if not any("CORRECTION" in code for code in codes):
+        effect = next((r.points for r in seen.reasons if r.code == "PAST_CORRECTION"), None)
+        if effect is None:
             continue
-        for c in matching_corrections(codes, known.get(account_id, ())):
-            effect = next(r.points for r in seen.reasons if "CORRECTION" in r.code)
-            used.append(
-                {
-                    "reason": c.reason,
-                    "verdict": c.verdict,
-                    "from_case": c.correction_id,
-                    "effect": f"{effect:+d} points on {account_id}",
-                }
-            )
-    file.state.corrections_used = used
+        signs = [r.code for r in seen.reasons]
+        known = picture.corrections[picture.accounts[account_id].bank]
+        used += [
+            {
+                "reason": c.reason,
+                "verdict": c.verdict,
+                "from_case": c.case_id,
+                "effect": f"{effect:+d} points on {account_id}",
+            }
+            for c in matching_corrections(signs, known)
+        ]
+    return used
 
 
 async def link_cases(file: CaseFile, links: tuple[tuple[str, str], ...]) -> None:

@@ -144,6 +144,8 @@ async def _open(session: AsyncSession, viewer: Viewer, case: Case) -> _Reading:
             )
         )
         quotes += list(answers)
+        quotes += await _retold(session, case.id, hidden)
+    quotes += await _foreign_reasons(session, viewer, case.id)
     banks = (await banks_of(session, [case.id]))[case.id]
     names = (await hidden_names(session, viewer, [case.id]))[case.id]
     return _Reading(
@@ -156,6 +158,30 @@ async def _open(session: AsyncSession, viewer: Viewer, case: Case) -> _Reading:
             {m.bank for m in messages} | {bank for bank, why in banks.items() if why == "CALLER"}
         ),
     )
+
+
+async def _retold(session: AsyncSession, case_id: uuid.UUID, hidden: list[Message]) -> list[str]:
+    """Sentences in which a model retells what a hidden customer wrote or answered."""
+    claims = [m.claim for m in hidden]
+    claims += list(
+        await session.scalars(select(Evidence.facts["claim"]).where(Evidence.case_id == case_id))
+    )
+    return [str(claim["summary"]) for claim in claims if claim and claim.get("summary")]
+
+
+async def _foreign_reasons(session: AsyncSession, viewer: Viewer, case_id: uuid.UUID) -> list[str]:
+    """Reasons about another bank's account. They reveal its history, also inside a report."""
+    if viewer.is_admin:
+        return []
+    rows = await session.execute(
+        select(CaseAccount.bank, CaseAccount.reasons).where(CaseAccount.case_id == case_id)
+    )
+    return [
+        str(reason["text"]).rstrip(".")
+        for bank, reasons in rows
+        if not viewer.owns(bank)
+        for reason in reasons
+    ]
 
 
 async def _rows(session: AsyncSession, table: Any, case_id: uuid.UUID, order: Any) -> list[Any]:

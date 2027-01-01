@@ -7,24 +7,21 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.application import closing
 from app.application.case_desk import CaseDesk, CaseFile
 from app.application.codec import claim_from_json, claim_to_json
 from app.application.identity_case import own_account_facts
 from app.application.ports import CallContext
 from app.application.record import link_cases
-from app.application.results import read_attachment
+from app.application.state import CaseState
 from app.application.wording import taka, to_caller
 from app.domain.grouping import OpenCase, Placement, PlacementKind, place_release, place_report
 from app.domain.models import (
     Bank,
     Caller,
-    CallerInfo,
     Claim,
     Freeze,
     FreezeStatus,
     Intent,
-    Outcome,
 )
 from app.domain.report_check import find_disputed_transfer
 from app.infrastructure.db.tables import (
@@ -157,17 +154,13 @@ class Intake:
                 )
             if placement.kind == PlacementKind.SAME and placement.case_key:
                 return await self._join(run, message, claim, placement)
-            case_id = await self._open(run, message, claim, "THEFT")
+            start = CaseState(duplicate_of=placement.duplicate_of)
+            case_id = await self._open(run, message, claim, "THEFT", start)
             async with self.desk.open(run, case_id) as file:
                 if transfer:
                     file.case.victim_account = transfer.from_account
-                if placement.duplicate_of:
-                    await self._close_duplicate(file, claim, placement)
-                else:
-                    links = tuple((uuid.UUID(k), a) for k, a in placement.linked_to)
-                    await link_cases(file, links)
-                for attachment in message.attachments:
-                    await read_attachment(self.desk, file, attachment, CallerInfo.PAYMENT_PROOF)
+                links = tuple((uuid.UUID(k), a) for k, a in placement.linked_to)
+                await link_cases(file, links)
             return case_id
 
     async def _likely_payment(self, run: Run, message: Message, claim: Claim) -> str | None:
@@ -275,19 +268,6 @@ class Intake:
                 row.reply = text
         return case_id
 
-    async def _close_duplicate(self, file: CaseFile, claim: Claim, placement: Placement) -> None:
-        """The matter was finished earlier: close this case at once and say so kindly."""
-        mine = file.messages[0]
-        other = claim.on_behalf_of_other or file.case.victim_account not in mine.customer_accounts
-        await closing.close(
-            self.desk,
-            file,
-            Outcome.DUPLICATE,
-            to_caller_text=to_caller("ON_BEHALF" if other else "ALREADY_HANDLED", claim.language),
-            report="The same theft was already handled in an earlier case of tonight.",
-            why=placement.why or "The same payment was reported and dealt with before.",
-        )
-
     # --- Release and identity ---------------------------------------------------------------
 
     async def _release(
@@ -307,15 +287,13 @@ class Intake:
             placement = place_release(freeze.account_id, caller.customer_id, cases)
             if placement.kind == PlacementKind.SAME and placement.case_key:
                 return await self._join(run, message, claim, placement)
-            case_id = await self._open(run, message, claim, "RELEASE")
+            start = CaseState(account_id=freeze.account_id, freeze_id=freeze.freeze_id)
+            title = f"Asks for {taka(freeze.amount)} of frozen money back"
+            case_id = await self._open(run, message, claim, "RELEASE", start, title)
             async with self.desk.open(run, case_id) as file:
-                file.state.account_id, file.state.freeze_id = freeze.account_id, freeze.freeze_id
                 file.case.frozen_amount = freeze.amount
-                file.case.title = f"Asks for {taka(freeze.amount)} of frozen money back"
                 account = await file.records.account(freeze.account_id)
                 await file.concerns(account.bank, "ACCOUNT")
-                for attachment in message.attachments:
-                    await read_attachment(self.desk, file, attachment, CallerInfo.SOURCE_OF_MONEY)
             return case_id
 
     async def _frozen(self, run: Run, caller: Caller, claim: Claim) -> Freeze | None:
@@ -332,13 +310,24 @@ class Intake:
     ) -> uuid.UUID:
         """Open a case for a question about an account that isn't the caller's."""
         account_id = next(a for a in claim.account_ids if a not in caller.accounts)
-        case_id = await self._open(run, message, claim, "OTHER")
-        async with self.desk.open(run, case_id) as file:
-            file.state.account_id = account_id
+        start = CaseState(account_id=account_id)
+        case_id = await self._open(run, message, claim, "OTHER", start)
         return case_id
 
-    async def _open(self, run: Run, message: Message, claim: Claim, kind: str) -> uuid.UUID:
-        """Open the case in the city, then in our records. Safe to repeat after a crash."""
+    async def _open(
+        self,
+        run: Run,
+        message: Message,
+        claim: Claim,
+        kind: str,
+        start: CaseState,
+        title: str = "",
+    ) -> uuid.UUID:
+        """Open the case in the city, then in our records, with all that its workflow needs.
+
+        `start` is saved together with the case. If we stop right after this, the next look
+        still knows which account or freeze the case is about.
+        """
         city_case_id = await self.desk.city.open_case(run.city_run_id, [message.city_message_id])
         async with self.desk.db.transaction() as session:
             case = await session.scalar(
@@ -349,11 +338,11 @@ class Intake:
                     run_id=run.id,
                     city_case_id=city_case_id,
                     kind=kind,
-                    title=TITLES[kind],
+                    title=title or TITLES[kind],
                     summary=claim.summary,
                     urgent=kind == "THEFT",
                     opened_at=self.desk.city_now(run),
-                    state={},
+                    state=start.dump(),
                 )
                 session.add(case)
                 await session.flush()

@@ -48,7 +48,7 @@ def may_discuss(
     if activity_matches is False:
         return AccessDecision(False, "The caller could not describe the account's activity.")
 
-    if _code_is_worthless(account, now):
+    if code_is_worthless(account, now):
         if activity_matches:
             return AccessDecision(True, "The SIM is new, but the caller knows the account well.")
         return AccessDecision(
@@ -72,24 +72,29 @@ def may_discuss(
     )
 
 
-def _code_is_worthless(account: Account, now: datetime) -> bool:
+def code_is_worthless(account: Account, now: datetime) -> bool:
     """True when the SIM changed so recently that the code may reach a thief."""
     return account.sim_changed is not None and now - account.sim_changed <= CODE_DISTRUST
 
 
-def activity_matches_records(claim: Claim, history: Sequence[AccountTransfer]) -> bool:
+def activity_matches_records(
+    claim: Claim, history: Sequence[AccountTransfer], at_least: int = 1
+) -> bool:
     """Does the caller's description of recent activity fit the account's real transfers?
 
     Somebody who uses the account knows its large movements. Small change proves nothing,
-    because a guess of 100 Tk is nearly always right somewhere.
+    because a guess of 100 Tk is nearly always right somewhere. Pass only transfers that the
+    caller can't know from their own account, and ask for more of them (`at_least`) when a
+    one-time code can't support the answer.
     """
     newest = max((t.at for t in history), default=None)
     if newest is None:
         return False
     recent = [t for t in history if t.at >= newest - RECENT_ACTIVITY]
-    if set(claim.transfer_refs) & {t.ref for t in recent}:
-        return True
+    named = len(set(claim.transfer_refs) & {t.ref for t in recent})
     large = {t.amount for t in recent if t.amount >= MATERIAL_TAKA}
     said = [amount for amount in claim.amounts if amount >= MATERIAL_TAKA]
     right = [amount for amount in said if any(about_the_same(amount, real) for real in large)]
-    return bool(right) and len(right) >= MOST_OF_WHAT_IS_SAID * len(claim.amounts)
+    if named + len(right) < at_least:
+        return False
+    return bool(named) or len(right) >= MOST_OF_WHAT_IS_SAID * len(claim.amounts)

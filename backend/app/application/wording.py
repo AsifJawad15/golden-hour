@@ -56,6 +56,17 @@ _CALLER: dict[str, dict[Language, str]] = {
         Language.BANGLA: "আপনার {frozen} এখন শুধু অস্থায়ীভাবে ফ্রিজ আছে। স্থায়ী করতে ব্যাংকের জিডির কপি "
         "লাগবে। যত তাড়াতাড়ি সম্ভব জিডির কপি ব্যাংকে দিন।",
     },
+    # Sent while the case is still open.
+    "SAFE_FOR_NOW": {
+        Language.ENGLISH: "Good news: {frozen} of your {stolen} is frozen and can't be taken out. "
+        "We keep watching until the end of the night. Please make a police report (GD), and "
+        "never share a code or PIN with anyone.",
+        Language.BANGLISH: "Bhalo khobor: apnar {stolen} er moddhe {frozen} freeze kora hoyeche, "
+        "keu tulte parbe na. Raat shesh howa porjonto amra nojor rakhchi. Doya kore GD korben, ar "
+        "code ba PIN karo sathe share korben na.",
+        Language.BANGLA: "ভালো খবর: আপনার {stolen}-এর মধ্যে {frozen} ফ্রিজ করা হয়েছে, কেউ তুলতে পারবে না। রাত শেষ "
+        "হওয়া পর্যন্ত আমরা নজর রাখছি। অনুগ্রহ করে জিডি করুন, আর কোড বা PIN কাউকে দেবেন না।",
+    },
     "NOT_THEFT": {
         Language.ENGLISH: "We checked this payment against the bank records. They don't show a "
         "theft, so we can't freeze anyone's money for it. If this is a disagreement about goods "

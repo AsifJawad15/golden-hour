@@ -45,6 +45,7 @@ def policy_from_json(data: dict[str, Any], withdrawn_at: datetime | None = None)
         usual_activity=tuple(UsualActivity(**row) for row in data["usual_activity"]),
         quotes=tuple(data["quotes"]),
         withdrawn_at=withdrawn_at,
+        uncertain=data.get("uncertain", False),
     )
 
 

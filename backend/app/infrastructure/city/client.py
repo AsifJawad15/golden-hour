@@ -18,7 +18,7 @@ from collections import defaultdict
 from datetime import datetime
 from http import HTTPStatus
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -129,6 +129,17 @@ class CityClient:
     async def file(self, run: str, file_id: str) -> bytes:
         """The bytes of a PDF that a caller sent."""
         return (await self._get(run, _path("runs", run, "files", file_id))).content
+
+    async def download(self, run: str, url: str) -> bytes:
+        """The bytes behind an attachment's own address.
+
+        A bank's new document and a caller's file live at different addresses, so we follow
+        the one we were given, but only inside the city's API: our key goes with the request.
+        """
+        path = urlsplit(url).path
+        if not path.startswith("/v1/"):
+            raise CityError("BAD_ATTACHMENT", "The attachment is not inside the city's API.")
+        return (await self._get(run, path)).content
 
     # --- Writes -----------------------------------------------------------------------
 

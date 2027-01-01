@@ -41,6 +41,7 @@ class Picture:
     histories: dict[str, list[AccountTransfer]] = field(default_factory=dict)
     assessments: dict[str, Assessment] = field(default_factory=dict)
     rulebooks: dict[Bank, Rulebook] = field(default_factory=dict)
+    corrections: dict[Bank, tuple[PastCorrection, ...]] = field(default_factory=dict)
 
     @property
     def stolen(self) -> int:
@@ -119,6 +120,8 @@ async def _assess(file: CaseFile, picture: Picture, account_id: str) -> Assessme
         if h.transfer.from_account == account_id and h.transfer.to_account in picture.accounts
     }
     rulebook = picture.rulebooks[account.bank]
+    if account.bank not in picture.corrections:
+        picture.corrections[account.bank] = await _corrections(file, account.bank)
     context = AccountContext(
         now=file.now,
         arrivals=arrivals,
@@ -131,7 +134,7 @@ async def _assess(file: CaseFile, picture: Picture, account_id: str) -> Assessme
         other_reports=await _other_reports(file, account_id),
         usual_activity=rulebook.usual_activity,
         next_accounts={a: picture.accounts[a] for a in onward},
-        corrections=await _corrections(file, account.bank),
+        corrections=picture.corrections[account.bank],
     )
     return assess_account(account, picture.histories[account_id], context)
 
@@ -163,4 +166,7 @@ async def _corrections(file: CaseFile, bank: Bank) -> tuple[PastCorrection, ...]
         .order_by(Correction.created_at.desc())
         .limit(50)
     )
-    return tuple(PastCorrection(str(c.id), c.verdict, c.reason, tuple(c.signals)) for c in rows)
+    return tuple(
+        PastCorrection(str(c.id), c.verdict, c.reason, tuple(c.signals), str(c.case_id))
+        for c in rows
+    )

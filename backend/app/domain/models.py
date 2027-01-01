@@ -350,6 +350,7 @@ class Policy:
     usual_activity: tuple[UsualActivity, ...] = ()
     quotes: tuple[str, ...] = ()  # sentences found word for word in the document
     withdrawn_at: datetime | None = None
+    uncertain: bool = False  # read by fixed patterns only, because no model could be asked
 
     @property
     def has_rules(self) -> bool:

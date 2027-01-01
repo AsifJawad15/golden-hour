@@ -6,26 +6,26 @@ been asked of the banks and callers, and adds only what is missing.
 """
 
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import timedelta
+
+from sqlalchemy import select
 
 from app.application import closing
 from app.application.asking import ask, ask_for_statement, waiting_for
 from app.application.case_desk import CaseDesk, CaseFile
 from app.application.codec import claim_from_json
+from app.application.freezing import Freezer
 from app.application.investigation import Picture, investigate
-from app.application.record import record_picture, rule_sentence
-from app.application.results import digest
+from app.application.record import record_picture
+from app.application.results import accept_matching_reports, digest, read_new_files
 from app.application.wording import taka, to_caller
 from app.domain.models import (
     CASH,
-    Assessment,
     Band,
     Caller,
     CallerInfo,
     Claim,
-    EvidenceItem,
     EvidenceKind,
-    FreezeKind,
     Intent,
     Outcome,
     StoryType,
@@ -36,26 +36,13 @@ from app.domain.report_check import (
     find_disputed_transfer,
     find_related_payments,
 )
-from app.domain.rulebook import (
-    NextStep,
-    after_rejection,
-    plan_confirm,
-    plan_freeze,
-    plan_release,
-)
-from app.infrastructure.db.tables import FreezeRecord, OutboxAction
+from app.infrastructure.db.tables import Case
 
 LOOK_AGAIN = timedelta(minutes=2)
-# Stay open a while after everything is frozen: a bank can change its rule and put the
-# freeze under review, or another relative can write, and a closed case can't be reopened.
-LINGER = timedelta(minutes=15)
+# A case with frozen money stays open until the night's last minutes. A bank can change its
+# rule at any time and put the freeze under review, and a closed case can't confirm it again.
 CLOSE_BEFORE_END = timedelta(minutes=3)
-# Renew early: a request takes 6 minutes, and a bank's system can end a temporary freeze
-# sooner than its paper says. Asking again costs nothing, losing the freeze costs the money.
-RENEW_AFTER = 0.3  # share of the written lifetime
-SHORTEST_WATCH, LONGEST_WATCH = 5, 30  # city minutes, the limits of WATCH_ACCOUNT
-TOO_SMALL = 500  # Taka. Freezing less harms more than it saves
-MAX_REFUSALS = 4
+LAST_MOMENT = timedelta(minutes=1)  # for a confirmation that is on its way
 
 
 class TheftCase:
@@ -63,20 +50,28 @@ class TheftCase:
 
     def __init__(self, desk: CaseDesk) -> None:
         self.desk = desk
+        self.freezer = Freezer(desk)
 
     async def look(self, file: CaseFile) -> None:
         """Compare what the facts call for with what was already asked, and add what is missing."""
         if file.closed:
             return
         await digest(self.desk, file)
+        await read_new_files(self.desk, file)
         file.state.next_check_at = (file.now + LOOK_AGAIN).isoformat()
         disputed = await self._disputed(file)
+        if file.state.duplicate_of:
+            await closing.close_as_duplicate(
+                self.desk, file, "Another case of tonight already deals with this payment."
+            )
+            return
         if not disputed:
             await self._without_payment(file)
             return
 
+        await accept_matching_reports(file)
         picture = await self._investigate(file, disputed)
-        self._sync_freezes(file, picture)
+        self.freezer.sync(file, picture)
         await record_picture(file, picture)
         if not picture.check.actionable or not picture.suspects:
             await self._reject(file, picture)
@@ -84,12 +79,7 @@ class TheftCase:
 
         # A statement is asked for at once: three banks may need it, and it takes 5 minutes.
         await ask_for_statement(file, "Some banks need the caller's statement for a freeze.")
-        for account_id in picture.suspects:
-            await self._watch(file, picture, account_id)
-            await self._freeze(file, picture, account_id)
-        for freeze in file.holding():
-            await self._keep(file, picture, freeze)
-        await self._lift_mistakes(file, picture)
+        await self.freezer.work(file, picture)
         file.case.frozen_amount = sum(f.amount for f in file.holding())
         await self._close_when_done(file, picture)
 
@@ -144,10 +134,14 @@ class TheftCase:
         transfer = await file.records.transfer(ref)
         if transfer is None:
             return
+        taken = await self._taken_by_other_cases(file)
+        if ref in taken:
+            file.state.duplicate_of = taken[ref]
+            return
         file.state.disputed = [ref]
         history = await file.records.history(transfer.from_account, fresh=True)
-        related = find_related_payments(transfer, claim, history)
-        file.state.disputed += [r for r in related if r not in file.state.disputed]
+        related = [r for r in find_related_payments(transfer, claim, history) if r not in taken]
+        file.state.disputed += related
         file.case.disputed_transfer = ref
         file.case.victim_account = transfer.from_account
         file.note(
@@ -166,6 +160,19 @@ class TheftCase:
                 bank=transfer.from_bank,
                 evidence=list(related),
             )
+
+    async def _taken_by_other_cases(self, file: CaseFile) -> dict[str, str]:
+        """Payments that another case of this run already deals with, and which case it is.
+
+        Grouping looks at a message when it arrives. A payment can also become known later,
+        by an answer or as part of a larger theft, and two cases must never freeze it twice.
+        """
+        rows = await file.session.execute(
+            select(Case.id, Case.state).where(
+                Case.run_id == file.run.id, Case.kind == "THEFT", Case.id != file.case.id
+            )
+        )
+        return {ref: str(key) for key, state in rows for ref in state.get("disputed", [])}
 
     async def _without_payment(self, file: CaseFile) -> None:
         """Nothing in the records fits yet. Ask, and be honest when time runs out."""
@@ -293,15 +300,23 @@ class TheftCase:
         )
 
     async def _reject(self, file: CaseFile, picture: Picture) -> None:
-        """The records speak against a theft: undo any freeze, then close."""
-        if file.holding():  # we froze before we knew better: undo it first
-            await self._lift_mistakes(file, picture)
+        """The records speak against a theft: undo any freeze, then close.
+
+        A request that is still on its way can become a freeze after we have closed, and a
+        closed case can't lift it. So we wait for the bank's answer first.
+        """
+        on_its_way = bool(file.live("REQUEST_FREEZE") or file.live("ESCALATE"))
+        if on_its_way and not self._must_close(file):
+            return
+        if file.holding():
+            await self.freezer.lift_mistakes(file, picture)
             if file.live("RELEASE_FREEZE") and not self._must_close(file):
                 return
         owner = picture.disputed[0].from_account in file.messages[0].customer_accounts
         reasons = [r.text for r in picture.check.reasons if r.points < 0]
         reasons += [r.text for s in picture.assessments.values() for r in s.reasons if r.points < 0]
         because = " ".join(dict.fromkeys(f"{r.rstrip('.')}." for r in reasons))
+        money, doubts = closing.what_became_of_freezes(file, on_its_way)
         await closing.close(
             self.desk,
             file,
@@ -309,303 +324,37 @@ class TheftCase:
             to_caller_text=to_caller(
                 "NOT_THEFT" if owner else "ON_BEHALF", closing.caller_language(file)
             ),
-            report=f"Not treated as a theft. {because} No money was frozen.",
+            report=f"Not treated as a theft. {because} {money}",
             why="A wrong freeze harms an innocent person, and the records speak against a theft.",
+            unsure=[*file.case.unsure, *doubts],
         )
 
-    # --- 3. Act ------------------------------------------------------------------------
-
-    async def _watch(self, file: CaseFile, picture: Picture, account_id: str) -> None:
-        """Ask the bank to tell us about every transfer on this account."""
-        account = picture.accounts[account_id]
-        if not account.connected or file.run.ends_at is None:
-            return  # only connected banks can tell us; the others we look up again ourselves
-        earlier = file.actions_of("WATCH_ACCOUNT", account_id=account_id)
-        if earlier and not self._watch_is_over(file, earlier[-1]):
-            return
-        left = int((file.run.ends_at - file.now).total_seconds() // 60)
-        if left >= SHORTEST_WATCH:
-            await file.act(
-                "WATCH_ACCOUNT",
-                {"account_id": account_id, "minutes": min(left, LONGEST_WATCH)},
-                key=f"watch:{account_id}:{len(earlier)}",
-                title=f"Asked to hear about every transfer on {account_id}",
-                reason="If the money moves on, we must follow it at once.",
-                bank=account.bank,
-            )
-
-    @staticmethod
-    def _watch_is_over(file: CaseFile, watch: OutboxAction) -> bool:
-        """A watch ends by itself after its minutes. Then we need a new one."""
-        if watch.status != "DONE":
-            return False
-        return file.now >= datetime.fromisoformat((watch.result or {})["ends_at"])
-
-    async def _freeze(self, file: CaseFile, picture: Picture, account_id: str) -> None:
-        """Freeze the stolen money in one account, the way its bank allows it."""
-        if file.live("REQUEST_FREEZE", account_id=account_id) or file.live(
-            "ESCALATE", account_id=account_id
-        ):
-            return  # one question to a bank at a time for each account
-        account, seen = picture.accounts[account_id], picture.assessments[account_id]
-        needed = self._unprotected(file, picture, account_id)
-        if needed < TOO_SMALL or self._gave_up(file, account_id):
-            return
-        rulebook = picture.rulebooks[account.bank]
-        refused = [
-            a
-            for a in file.actions_of("ESCALATE", account_id=account_id)
-            if (a.result or {}).get("status") == "REFUSED"
-        ]
-        if refused and rulebook.permanent and rulebook.permanent.approval_above:
-            needed = min(needed, rulebook.permanent.approval_above)
-        made = file.actions_of("REQUEST_FREEZE", account_id=account_id)
-        plan = plan_freeze(
-            rulebook,
-            account_id,
-            needed,
-            file.now,
-            self._evidence_for(file, account_id),
-            requests_already_made=sum(
-                1 for a in made if (a.result or {}).get("status") == "ACCEPTED"
-            ),
-        )
-        documents = [plan.rule.basis] if plan.rule else []
-        if file.state.is_news(f"rule:{account_id}", f"{documents}:{needed}:{plan.explanation}"):
-            file.note(
-                "RULE",
-                f"Checked what {account.bank} needs for a freeze of {taka(needed)}",
-                reason=rule_sentence(rulebook, plan.explanation),
-                result=plan.blocked or "",
-                status="FAILED" if plan.blocked else "OK",
-                bank=account.bank,
-                documents=documents,
-            )
-        if plan.rule and plan.rule.lasts_minutes:
-            file.state.noted[f"lasts:{plan.rule.basis}"] = str(plan.rule.lasts_minutes)
-        for info in plan.ask:
-            await self._ask_for_bank(file, info, account.bank)
-        if plan.needs_approval and not refused:
-            await file.act(
-                "ESCALATE",
-                {
-                    "account_id": account_id,
-                    "amount": needed,
-                    "evidence": [h.transfer.ref for h in picture.arrivals(account_id)],
-                },
-                key=f"escalate:{account_id}:{needed}",
-                title=f"Asked {account.bank} to approve a freeze of {taka(needed)}",
-                reason=plan.explanation,
-                bank=account.bank,
-                documents=documents,
-            )
-        for i, request in enumerate(plan.requests):
-            params = {
-                "account_id": account_id,
-                "amount": request.amount,
-                "basis": request.basis,
-                "evidence": list(request.evidence),
-            }
-            if request.channel:
-                params["channel"] = request.channel
-            await file.act(
-                "REQUEST_FREEZE",
-                params,
-                key=f"freeze:{account_id}:{len(made) + i}",
-                title=f"Asked {account.bank} to freeze {taka(request.amount)} in {account_id}",
-                reason=self._why_freeze(seen),
-                bank=account.bank,
-                documents=[request.basis],
-                evidence=list(request.evidence),
-                unsure=list(seen.unsure) if seen.band == Band.MIDDLE else [],
-            )
-
-    @staticmethod
-    def _why_freeze(seen: Assessment) -> str:
-        """The reason for a freeze in one sentence, honest about how sure we are."""
-        if seen.band == Band.HIGH:
-            return f"Strong evidence (score {seen.score}) that this money is stolen."
-        return (
-            f"Not sure (score {seen.score}), but waiting could lose the money and a freeze "
-            "can be undone. We keep checking and lift it if we were wrong."
-        )
-
-    def _unprotected(self, file: CaseFile, picture: Picture, account_id: str) -> int:
-        """Stolen money in the account that no freeze holds yet, as far as it is still there."""
-        resting = picture.trace.resting.get(account_id, 0)
-        covered = sum(f.amount for f in file.holding(account_id))
-        needed = resting - covered
-        account = picture.accounts[account_id]
-        if account.balance is not None:
-            frozen = sum(f.amount for f in account.freezes if f.status in ("ACTIVE", "STARTING"))
-            needed = min(needed, account.balance - frozen)
-        return max(needed, 0)
-
-    def _gave_up(self, file: CaseFile, account_id: str) -> bool:
-        """True when the bank refused too often, or for a reason that won't change."""
-        refusals = [
-            a.result["reason"]
-            for a in file.actions_of("REQUEST_FREEZE", account_id=account_id)
-            if (a.result or {}).get("status") == "REJECTED"
-        ]
-        if not refusals:
-            return False
-        return len(refusals) >= MAX_REFUSALS or after_rejection(refusals[-1]) == NextStep.STOP
-
-    def _evidence_for(self, file: CaseFile, account_id: str) -> list[EvidenceItem]:
-        """Evidence about this account, plus what the callers said and sent."""
-        return [e for e in file.evidence_items() if e.account_id in (None, account_id)]
-
-    async def _ask_for_bank(self, file: CaseFile, info: CallerInfo, bank: str) -> None:
-        """Ask the caller for something a bank's rule needs."""
-        if info == CallerInfo.HOW_IT_HAPPENED:
-            await ask_for_statement(file, f"{bank} needs the caller's statement.")
-        else:
-            await ask(file, info, f"{bank}'s rule needs it.")
-
-    # --- 4. Keep it ------------------------------------------------------------------
-
-    @staticmethod
-    def _sync_freezes(file: CaseFile, picture: Picture) -> None:
-        """The bank's own record of a freeze beats ours. An event may have been missed."""
-        for freeze in file.freezes:
-            account = picture.accounts.get(freeze.account_id)
-            for known in account.freezes if account else ():
-                if known.freeze_id == freeze.freeze_id:
-                    freeze.status, freeze.kind = known.status, known.kind
-
-    async def _keep(self, file: CaseFile, picture: Picture, freeze: FreezeRecord) -> None:
-        """Confirm a temporary freeze, or one under review, before it ends."""
-        if freeze.kind == "PERMANENT" and freeze.status != "UNDER_REVIEW":
-            return
-        seen = picture.assessments.get(freeze.account_id)
-        if seen is None or seen.band == Band.LOW:
-            return  # lifted below
-        if file.live("CONFIRM_FREEZE", freeze_id=freeze.freeze_id):
-            return
-        rulebook = picture.rulebooks[picture.accounts[freeze.account_id].bank]
-        plan = plan_confirm(
-            rulebook,
-            freeze.account_id,
-            freeze.amount,
-            self._evidence_for(file, freeze.account_id),
-            kind=FreezeKind(freeze.kind),
-        )
-        tries = file.actions_of("CONFIRM_FREEZE", freeze_id=freeze.freeze_id)
-        if plan.ready and len(tries) < MAX_REFUSALS:
-            await file.act(
-                "CONFIRM_FREEZE",
-                {
-                    "freeze_id": freeze.freeze_id,
-                    "basis": plan.basis,
-                    "evidence": list(plan.evidence),
-                },
-                key=f"confirm:{freeze.freeze_id}:{file.state.rule_changes}:{len(tries)}",
-                title=f"Asked {freeze.bank} to make the freeze on {freeze.account_id} permanent",
-                reason=plan.explanation,
-                bank=freeze.bank,
-                documents=[plan.basis] if plan.basis else [],
-                evidence=list(plan.evidence),
-            )
-            return
-        for info in plan.ask:
-            await self._ask_for_bank(file, info, freeze.bank)
-        await self._renew(file, picture, freeze)
-
-    async def _renew(self, file: CaseFile, picture: Picture, freeze: FreezeRecord) -> None:
-        """Buy time for the missing proof, where the bank's rule allows it."""
-        life = int(file.state.noted.get(f"life:{freeze.freeze_id}", 0))
-        if freeze.expires_at is None or not life:
-            return
-        renew_from = freeze.expires_at - timedelta(minutes=life * (1 - RENEW_AFTER))
-        if file.now < renew_from:
-            next_look = datetime.fromisoformat(file.state.next_check_at)
-            file.state.next_check_at = min(
-                next_look, renew_from.astimezone(next_look.tzinfo)
-            ).isoformat()
-            return
-        if file.live("REQUEST_FREEZE", account_id=freeze.account_id):
-            return
-        rulebook = picture.rulebooks[picture.accounts[freeze.account_id].bank]
-        plan = plan_freeze(
-            rulebook,
-            freeze.account_id,
-            freeze.amount,
-            file.now,
-            self._evidence_for(file, freeze.account_id),
-            renewing=True,
-        )
-        for request in plan.requests[:1]:
-            await file.act(
-                "REQUEST_FREEZE",
-                {
-                    "account_id": freeze.account_id,
-                    "amount": request.amount,
-                    "basis": request.basis,
-                    "evidence": list(request.evidence),
-                    **({"channel": request.channel} if request.channel else {}),
-                },
-                key=f"renew:{freeze.freeze_id}:{freeze.expires_at:%H%M}",
-                title=f"Asked {freeze.bank} to extend the temporary freeze on {freeze.account_id}",
-                reason="The proof for a permanent freeze hasn't arrived yet.",
-                bank=freeze.bank,
-                documents=[request.basis],
-                evidence=list(request.evidence),
-            )
-
-    async def _lift_mistakes(self, file: CaseFile, picture: Picture) -> None:
-        """New evidence can show that we froze an honest person's money."""
-        for freeze in file.holding():
-            seen = picture.assessments.get(freeze.account_id)
-            wrong = not picture.check.actionable or (seen is not None and seen.band == Band.LOW)
-            if not wrong or file.actions_of("RELEASE_FREEZE", freeze_id=freeze.freeze_id):
-                continue
-            rulebook = picture.rulebooks[picture.accounts[freeze.account_id].bank]
-            plan = plan_release(
-                rulebook, freeze.account_id, self._evidence_for(file, freeze.account_id)
-            )
-            await file.act(
-                "RELEASE_FREEZE",
-                {
-                    "freeze_id": freeze.freeze_id,
-                    "reason": "New evidence shows that this money is not stolen.",
-                    "evidence": list(plan.evidence),
-                },
-                key=f"lift:{freeze.freeze_id}",
-                title=f"Lifting our own freeze on {freeze.account_id}",
-                reason="The evidence now speaks against a theft. " + plan.explanation,
-                bank=freeze.bank,
-                documents=[rulebook.release.basis] if rulebook.release else [],
-                evidence=list(plan.evidence),
-            )
-
-    # --- 5. Close --------------------------------------------------------------------
+    # --- 3. Close --------------------------------------------------------------------
 
     def _must_close(self, file: CaseFile) -> bool:
         """True in the last three city minutes, when the case can't wait any longer."""
-        return bool(file.run.ends_at and file.now >= file.run.ends_at - CLOSE_BEFORE_END)
+        if file.run.ends_at is None:
+            return False
+        margin = LAST_MOMENT if file.live("CONFIRM_FREEZE") else CLOSE_BEFORE_END
+        return file.now >= file.run.ends_at - margin
 
     async def _close_when_done(self, file: CaseFile, picture: Picture) -> None:
         """Close when nothing is left to do, or when the night ends, with an honest outcome."""
-        permanent = sum(
-            f.amount for f in file.holding() if f.kind == "PERMANENT" and f.status == "ACTIVE"
-        )
-        temporary = sum(f.amount for f in file.holding()) - permanent
+        permanent = closing.secured(file, picture, "PERMANENT")
+        temporary = closing.secured(file, picture, "TEMPORARY")
         waiting = any(
             file.live(kind)
             for kind in ("REQUEST_FREEZE", "CONFIRM_FREEZE", "RELEASE_FREEZE", "ESCALATE")
         )
-        still_open = any(
-            self._unprotected(file, picture, a) >= TOO_SMALL and not self._gave_up(file, a)
-            for a in picture.suspects
-        )
+        still_open = self.freezer.still_open(file, picture)
         settled = not waiting and not still_open and temporary == 0
         if not settled:
             file.state.settled_at = None
         elif file.state.settled_at is None:
             file.state.settled_at = file.now.isoformat()
-        linger = LINGER if permanent else timedelta(0)
-        done = settled and file.now >= datetime.fromisoformat(file.state.settled_at) + linger
+            if permanent:
+                await self._reassure_caller(file, picture, permanent)
+        done = settled and permanent == 0
         if not done and not self._must_close(file):
             return
         outcome = closing.theft_outcome(picture, permanent)
@@ -617,15 +366,36 @@ class TheftCase:
             )
         if waiting:
             unsure.append("A bank had not answered our last request when the case was closed.")
+        unsure += closing.frozen_by_accident(file, picture)
         file.case.unsure = unsure
         await closing.close(
             self.desk,
             file,
             outcome,
-            to_caller_text=closing.theft_caller_text(file, picture, outcome, temporary),
+            to_caller_text=closing.theft_caller_text(file, picture, outcome),
             report=closing.theft_report(file, picture, outcome),
             why=self._why_closed(picture, permanent, done),
         )
+
+    async def _reassure_caller(self, file: CaseFile, picture: Picture, frozen: int) -> None:
+        """Tell the owner at once that the money is safe. The case itself stays open.
+
+        Others who wrote got their answer when they wrote, without any details.
+        """
+        owner_account = picture.disputed[0].from_account
+        for message, claim in file.claims():
+            if message.reply or owner_account not in message.customer_accounts:
+                continue
+            text = to_caller("SAFE_FOR_NOW", claim.language, stolen=picture.stolen, frozen=frozen)
+            await self.desk.city.reply(file.run.city_run_id, message.city_message_id, text)
+            message.reply = text
+            file.note(
+                "ACTION",
+                "Told the caller that the money is frozen",
+                reason="Nobody should wait for good news. The case stays open until the night "
+                "ends, because a bank can still change its rule and ask for a new confirmation.",
+                bank=message.bank,
+            )
 
     @staticmethod
     def _why_closed(picture: Picture, permanent: int, done: bool) -> str:

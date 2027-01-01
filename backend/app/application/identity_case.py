@@ -7,11 +7,11 @@ correct description of its recent activity. A recent SIM change makes the code w
 
 from app.application import closing
 from app.application.asking import ask, waiting_for
-from app.application.case_desk import CaseDesk, CaseFile
+from app.application.case_desk import HOLDING, CaseDesk, CaseFile
 from app.application.codec import claim_from_json
 from app.application.results import digest
 from app.application.wording import to_caller
-from app.domain.access import activity_matches_records, may_discuss
+from app.domain.access import activity_matches_records, code_is_worthless, may_discuss
 from app.domain.models import Caller, CallerInfo, Outcome
 
 
@@ -105,8 +105,14 @@ class IdentityCase:
         """Did the caller describe the account's recent activity correctly? None while unknown."""
         for row in file.evidence:
             if row.info == CallerInfo.RECENT_ACTIVITY and row.facts.get("claim"):
+                # What the caller knows from their own payments proves nothing.
+                own = file.messages[0].customer_accounts
                 history = await file.records.history(file.state.account_id)
-                return activity_matches_records(claim_from_json(row.facts["claim"]), history)
+                unknown = [t for t in history if t.other not in own]
+                account = await file.records.account(file.state.account_id)
+                at_least = 2 if account and code_is_worthless(account, file.now) else 1
+                claim = claim_from_json(row.facts["claim"])
+                return activity_matches_records(claim, unknown, at_least)
         asked = file.actions_of("ASK_CALLER", info=CallerInfo.RECENT_ACTIVITY.value)
         declined = any((a.result or {}).get("status") == "NONE" for a in asked)
         return False if declined else None
@@ -154,7 +160,7 @@ async def own_account_facts(records, account_ids: list[str]) -> list[str]:
         if account is None or not account.connected:
             continue
         facts.append(f"Account {account_id}: balance {account.balance:,} Tk.")
-        for freeze in account.freezes:
+        for freeze in (f for f in account.freezes if f.status in HOLDING):
             facts.append(f"Account {account_id}: {freeze.amount:,} Tk is frozen.")
         for t in (await records.history(account_id, fresh=True))[:5]:
             way = "received" if t.direction == "IN" else "sent"

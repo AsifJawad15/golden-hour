@@ -17,7 +17,8 @@ Money has no name on it, so we need fair rules for mixed accounts:
   money the freeze didn't catch, or the owner's own.
 
 For every account: stolen in = stolen out + stolen resting. The total can never exceed the
-disputed amount, so we can never ask a bank to freeze more than was reported.
+disputed amount. Each request is for stolen money that is in the account when we ask. If some
+of it leaves while the bank decides, the freeze can hold more than is left; closing.py says so.
 """
 
 from collections import defaultdict

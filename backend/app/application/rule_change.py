@@ -10,8 +10,17 @@ from sqlalchemy import select
 
 from app.application.case_desk import CaseDesk
 from app.application.ports import CallContext, RuleChange
-from app.domain.models import Bank
+from app.domain.models import Bank, Policy
 from app.infrastructure.db.tables import Case, FreezeRecord, Run
+
+
+def _doubts(policy: Policy) -> list[str]:
+    """What an officer should check about the way we read the new document."""
+    if not policy.has_rules:
+        return ["What exactly the new document asks for"]
+    if policy.uncertain:
+        return ["Whether we read every part of the new document right. No model could confirm it"]
+    return []
 
 
 async def take_in_rule_change(desk: CaseDesk, run: Run, event: dict[str, Any]) -> None:
@@ -19,7 +28,7 @@ async def take_in_rule_change(desk: CaseDesk, run: Run, event: dict[str, Any]) -
     document = dict(event["document"])
     attachment = document.get("attachment")
     if attachment and not document.get("body"):
-        document["pdf_bytes"] = await desk.city.file(run.city_run_id, attachment["id"])
+        document["pdf_bytes"] = await desk.city.download(run.city_run_id, attachment["url"])
     under_review = tuple(event.get("freezes_under_review", ()))
     change = RuleChange(
         bank=Bank(event["bank"]),
@@ -58,8 +67,8 @@ async def take_in_rule_change(desk: CaseDesk, run: Run, event: dict[str, Any]) -
                 if mine
                 else "New requests must follow the new document.",
                 result=f"{len(mine)} freeze(s) of this case are under review." if mine else "",
-                status="OK" if policy.has_rules else "UNSURE",
+                status="OK" if policy.has_rules and not policy.uncertain else "UNSURE",
                 bank=event["bank"],
                 documents=[event["withdrawn"], document["id"]],
-                unsure=[] if policy.has_rules else ["What exactly the new document asks for"],
+                unsure=_doubts(policy),
             )

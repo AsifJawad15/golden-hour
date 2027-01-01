@@ -490,15 +490,26 @@ def plan_confirm(
 
 
 def plan_release(
-    rulebook: Rulebook, account_id: str, evidence: Sequence[EvidenceItem]
+    rulebook: Rulebook,
+    account_id: str,
+    evidence: Sequence[EvidenceItem],
+    any_statement: bool = False,
 ) -> ReleasePlan:
-    """What the bank wants to see before it lifts a freeze. Whether to lift it is release.py."""
+    """What the bank wants to see before it lifts a freeze. Whether to lift it is release.py.
+
+    `any_statement` is for a freeze of our own that was wrong: its owner never wrote to us,
+    so the statement we can show is the one of the caller who reported the theft.
+    """
     rule = rulebook.release
     if rule is None:
         text = f"No document in force says how {rulebook.bank} releases a freeze."
         return ReleasePlan(False, explanation=text)
     needs = _gather(
-        rule.evidence, account_id, 0, evidence, statement_about=CallerInfo.SOURCE_OF_MONEY
+        rule.evidence,
+        account_id,
+        0,
+        evidence,
+        statement_about=CallerInfo.HOW_IT_HAPPENED if any_statement else CallerInfo.SOURCE_OF_MONEY,
     )
     state = "is ready" if needs.met else f"still needs {needs.missing}"
     return ReleasePlan(

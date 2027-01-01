@@ -15,7 +15,7 @@ class CaseState:
     """What a case must remember between two looks."""
 
     disputed: list[str] = field(default_factory=list)  # transfers the theft consists of
-    related_checked: bool = False  # other payments of the same theft were looked for
+    duplicate_of: str | None = None  # the case that already deals with this payment
     file_refs: list[str] = field(default_factory=list)  # read from the caller's files
     file_amounts: list[int] = field(default_factory=list)
     report_file_ok: list[str] = field(default_factory=list)  # police reports that match records

@@ -134,6 +134,7 @@ class PastCorrection:
     verdict: str  # SHOULD_FREEZE | SHOULD_NOT_FREEZE
     reason: str
     signals: tuple[str, ...]
+    case_id: str = ""  # where the officer wrote it, so the portal can link to it
 
 
 @dataclass(frozen=True, slots=True)

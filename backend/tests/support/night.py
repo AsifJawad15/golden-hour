@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from app.application.case_desk import CaseDesk
 from app.application.handler import EventHandler
-from app.application.ports import Answer, FileFacts, StoryOpinion
+from app.application.ports import Answer, FileFacts, RuleChange, StoryOpinion
 from app.domain.models import (
     CASH,
     Account,
@@ -68,7 +68,7 @@ POLICIES = [
         freeze_rules=(
             FreezeRule("RULE-NEON", FreezeKind.PERMANENT, (TRACE,), police_report_above=25_000),
         ),
-        release_rule=ReleaseRule("RULE-NEON", (TRACE,)),
+        release_rule=ReleaseRule("RULE-NEON", (EvidenceKind.ACCOUNT_CHECK, STATEMENT)),
     ),
     _policy(
         "RULE-NEON-TEMP",
@@ -101,6 +101,7 @@ class Night:
         self.files: dict[str, FileFacts] = {}
         self.claims: dict[str, Claim] = {}  # words in a text -> how the reader understands it
         self.opinion = StoryOpinion(StoryType.DECEIVED, 10, "The story fits the records.")
+        self.changes: list[RuleChange] = []
         self.closed: dict[str, dict[str, Any]] = {}
         self.replies: dict[str, str] = {}
         self._cases: dict[str, str] = {}  # message id -> case id
@@ -137,7 +138,7 @@ class Night:
 
     def pays(self, payer: str, payee: str, amount: int, minutes_ago: float, memo: str = "") -> str:
         """A payment that many minutes before now. Returns its reference."""
-        ref = f"TX-T{next(self._numbers)}"
+        ref = f"TX-{9_000_000 + next(self._numbers)}"
         at = self.now - timedelta(minutes=minutes_ago)
         self.payments.append(
             Transfer(ref, at, amount, memo, payer, bank_of(payer), payee, bank_of(payee))
@@ -165,14 +166,23 @@ class Night:
         )
 
     async def writes(
-        self, message_id: str, text: str, account: str, ref: str | None = None
+        self,
+        message_id: str,
+        text: str,
+        account: str,
+        ref: str | None = None,
+        files: tuple[str, ...] = (),
     ) -> None:
-        """A customer who owns `account` writes to the bank."""
-        customer = {"id": f"owner-{account}", "name": f"Owner {account}", "accounts": [account]}
+        """A customer who owns `account` writes to the bank, perhaps with files."""
         await self.event(
-            "MESSAGE", id=message_id, bank=bank_of(account), customer=customer, text=text,
-            transfer_ref=ref, attachments=[],
-        )  # fmt: skip
+            "MESSAGE",
+            id=message_id,
+            bank=bank_of(account),
+            customer={"id": f"owner-{account}", "name": f"Owner {account}", "accounts": [account]},
+            text=text,
+            transfer_ref=ref,
+            attachments=[{"id": file_id, "name": f"{file_id}.pdf"} for file_id in files],
+        )
 
     async def asked(self, kind: str, **params: Any) -> list[OutboxAction]:
         """What the workflow asked for and nobody answered yet."""
@@ -289,8 +299,24 @@ class Night:
         return Answer("We looked it up.", (), True)
 
     async def policies(self, run_id: uuid.UUID) -> list[Policy]:
-        """The invented rules of this night."""
-        return POLICIES
+        """The invented rules of this night, with the changes that came during it."""
+        gone = {change.withdrawn for change in self.changes}
+        kept = [p for p in POLICIES if p.document_id not in gone]
+        return kept + [self._changed(change) for change in self.changes]
+
+    async def apply_change(self, run_id: uuid.UUID, change: RuleChange, ctx: Any) -> Policy:
+        """A bank replaced a rule. The new one wants the caller's statement as well."""
+        if change not in self.changes:
+            self.changes.append(change)
+        return self._changed(change)
+
+    @staticmethod
+    def _changed(change: RuleChange) -> Policy:
+        """The new rule: a permanent freeze that needs a trace and a statement."""
+        name, proof = change.document["id"], (TRACE, STATEMENT)
+        rule = FreezeRule(name, FreezeKind.PERMANENT, proof, confirm_evidence=proof)
+        release = ReleaseRule(name, (TRACE,))
+        return _policy(name, change.bank, True, freeze_rules=(rule,), release_rule=release)
 
 
 def _with_balance(account: Account, balance: int) -> Account:

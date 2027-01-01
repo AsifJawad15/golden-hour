@@ -35,6 +35,8 @@ Its issuer isn't one of the five banks or the City Banking Office. City Notice 1
 
 **Why does a case stay open after the money is frozen?**
 A bank can change its rule and put the freeze under review. Only an open case can confirm it again.
+We learned it in a test run: we had closed after 15 minutes and lost 22,000 Tk. The caller is told
+at once that the money is safe.
 
 **What does it cost?**
 Each case shows one number: the list price of its model calls. Clear cases need two calls, doubtful

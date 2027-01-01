@@ -55,7 +55,10 @@ document from an invented authority looks the most urgent of all.
 names and messages hidden. An officer needs the route to act, not the identity.
 **Rejected:** hiding the other half (the case makes no sense) and showing all of it (City Notice 2).
 
-### 10. Cases stay open for a while after the money is frozen
-**Chosen:** 15 city minutes. A bank can change its rule and put freezes under review, and only an
-open case can confirm them again.
-**Rejected:** closing at once, which looks faster but can lose a freeze.
+### 10. A case with frozen money stays open until the night ends
+**Chosen:** the caller hears at once that the money is frozen, and the case closes in the last three
+minutes. A bank can change its rule at any time and put freezes under review, and only an open
+case can confirm them again.
+**Rejected:** closing at once, and closing after 15 minutes. We tried the second in a full run: the
+bank changed its rule nine minutes after we had closed, and 22,000 Tk could not be confirmed.
+**Limit:** the final message comes late. That is why there is an early one.

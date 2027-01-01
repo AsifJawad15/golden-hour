@@ -99,7 +99,68 @@ def theft_outcome(picture: Picture, secured: int) -> Outcome:
     return Outcome.PARTIAL if secured > 0 else Outcome.LOST
 
 
-def theft_caller_text(file: CaseFile, picture: Picture, outcome: Outcome, temporary: int) -> str:
+def secured(file: CaseFile, picture: Picture, kind: str) -> int:
+    """How much of the stolen money freezes of this kind really hold.
+
+    Money can leave while a bank decides. Then a freeze holds more than is left of the stolen
+    money, and only the stolen part counts. A freeze under review is not safe yet.
+    """
+    total = 0
+    for account_id in {f.account_id for f in file.holding()}:
+        mine = file.holding(account_id)
+        for_good = sum(f.amount for f in mine if f.kind == "PERMANENT" and f.status == "ACTIVE")
+        resting = picture.trace.resting.get(account_id, 0)
+        safe = min(for_good, resting)
+        held = min(sum(f.amount for f in mine), resting)
+        total += safe if kind == "PERMANENT" else held - safe
+    return total
+
+
+def frozen_by_accident(file: CaseFile, picture: Picture) -> list[str]:
+    """Say openly when a freeze holds money that is not the stolen money."""
+    doubts = []
+    for account_id in {f.account_id for f in file.holding()}:
+        frozen = sum(f.amount for f in file.holding(account_id))
+        extra = frozen - picture.trace.resting.get(account_id, 0)
+        if extra > 0:
+            doubts.append(
+                f"{taka(extra)} more than the stolen money is frozen in {account_id}, because "
+                "money left while the bank was deciding. The bank should lower that freeze."
+            )
+    return doubts
+
+
+def what_became_of_freezes(file: CaseFile, on_its_way: bool) -> tuple[str, list[str]]:
+    """The truth about our freezes when a report is rejected, and what an officer must do."""
+    if stuck := file.holding():
+        places = ", ".join(f"{taka(f.amount)} in {f.account_id} ({f.freeze_id})" for f in stuck)
+        text = f"We asked to lift our own freeze, but it still holds {places}."
+        return text, [f"An officer must lift the freeze on {places}"]
+    if on_its_way:
+        text = "A freeze request had no answer yet when the night ended."
+        return text, ["Whether the bank placed a freeze after all. If so, it must be lifted"]
+    if file.freezes:
+        return "Our own freeze was lifted again.", []
+    return "No money was frozen.", []
+
+
+async def close_as_duplicate(desk: CaseDesk, file: CaseFile, why: str) -> None:
+    """Another case already deals with this theft: say so kindly and stop."""
+    claims = file.claims()
+    mine, claim = claims[0]
+    owns_it = file.case.victim_account is None or file.case.victim_account in mine.customer_accounts
+    other = claim.on_behalf_of_other or not owns_it
+    await close(
+        desk,
+        file,
+        Outcome.DUPLICATE,
+        to_caller_text=to_caller("ON_BEHALF" if other else "ALREADY_HANDLED", claim.language),
+        report="The same theft is already handled in another case of tonight.",
+        why=why,
+    )
+
+
+def theft_caller_text(file: CaseFile, picture: Picture, outcome: Outcome) -> str:
     """Only the account's owner may hear amounts (City Notice 2, 2.3)."""
     language = caller_language(file)
     owner_account = picture.disputed[0].from_account
@@ -108,12 +169,13 @@ def theft_caller_text(file: CaseFile, picture: Picture, outcome: Outcome, tempor
         return to_caller("ON_BEHALF", language)
     if not all(owners):
         return to_caller("SHARED_CASE", language)
-    secured = sum(f.amount for f in file.holding() if f.kind == "PERMANENT")
-    if outcome == Outcome.LOST and temporary:
-        return to_caller("TEMPORARY", language, stolen=picture.stolen, frozen=temporary)
-    text = to_caller(outcome, language, stolen=picture.stolen, frozen=secured)
-    if temporary:
-        text += " " + to_caller("TEMPORARY", language, frozen=temporary)
+    for_good = secured(file, picture, "PERMANENT")
+    for_now = secured(file, picture, "TEMPORARY")
+    if outcome == Outcome.LOST and for_now:
+        return to_caller("TEMPORARY", language, stolen=picture.stolen, frozen=for_now)
+    text = to_caller(outcome, language, stolen=picture.stolen, frozen=for_good)
+    if for_now:
+        text += " " + to_caller("TEMPORARY", language, frozen=for_now)
     return text
 
 

@@ -12,7 +12,7 @@ from app.application import closing
 from app.application.asking import ask, waiting_for
 from app.application.case_desk import CaseDesk, CaseFile
 from app.application.codec import claim_from_json
-from app.application.results import digest
+from app.application.results import digest, read_new_files
 from app.application.wording import taka, to_caller
 from app.domain.models import (
     Account,
@@ -51,6 +51,7 @@ class ReleaseCase:
         if file.closed:
             return
         await digest(self.desk, file)
+        await read_new_files(self.desk, file)
         file.state.next_check_at = (file.now + LOOK_AGAIN).isoformat()
         account = await file.records.account(file.state.account_id, fresh=True)
         freeze = self._freeze(account, file.state.freeze_id)
@@ -197,6 +198,10 @@ class ReleaseCase:
     async def _released(self, file: CaseFile, account: Account | None) -> None:
         """The bank lifted the freeze: close the case and tell the owner."""
         amount = file.case.frozen_amount
+        # Our own theft case must know, or it would freeze the same money again.
+        ours = await file.session.get(FreezeRecord, (file.run.id, file.state.freeze_id))
+        if ours:
+            ours.status = "RELEASED"
         await closing.close(
             self.desk,
             file,

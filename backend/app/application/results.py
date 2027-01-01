@@ -5,12 +5,12 @@ because its action id is remembered in the case state.
 """
 
 import re
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Any
 
 from app.application.case_desk import CaseDesk, CaseFile
 from app.application.codec import claim_to_json
-from app.application.ports import FileFacts
 from app.application.wording import ASK_WORDS, taka
 from app.domain.models import Caller, CallerInfo, EvidenceKind, RejectionReason
 from app.domain.rulebook import after_rejection
@@ -201,34 +201,64 @@ async def read_attachment(
     )
     file.state.file_refs += [r for r in seen.transfer_refs if r not in file.state.file_refs]
     file.state.file_amounts += [a for a in seen.amounts if a not in file.state.file_amounts]
-    matches, why = await _fits_records(file, seen)
-    if is_report and matches:
+    if not file.state.disputed:
+        fits, why = None, "Used to find the payment. We compare it once the payment is known."
+    else:
+        fits, why = await _fits_records(file, seen.readable, seen.transfer_refs, seen.amounts)
+    if is_report and fits:
         file.state.report_file_ok.append(file_id)
     file.note(
         "RESULT",
         f"Read the caller's file: {attachment.get('name', file_id)}",
         detail=seen.summary,
         reason=why,
-        status="OK" if matches else "UNSURE",
+        status="UNSURE" if fits is False else "OK",
         evidence=[file_id],
-        unsure=[] if matches else [f"The file {file_id} does not clearly match the records"],
+        unsure=[f"The file {file_id} does not clearly match the records"] if fits is False else [],
     )
 
 
-async def _fits_records(file: CaseFile, seen: FileFacts) -> tuple[bool, str]:
+async def read_new_files(desk: CaseDesk, file: CaseFile) -> None:
+    """Read files that came with a message and haven't been read yet."""
+    for message in file.messages:
+        for attachment in message.attachments:
+            await read_attachment(desk, file, attachment, None)
+
+
+async def accept_matching_reports(file: CaseFile) -> None:
+    """Compare police reports that came before we knew which payment is meant."""
+    for row in file.evidence:
+        is_open = row.info == CallerInfo.POLICE_REPORT and row.kind == EvidenceKind.FILE
+        if not is_open or row.evidence_id in file.state.report_file_ok:
+            continue
+        facts = row.facts
+        fits, why = await _fits_records(file, facts["readable"], facts["refs"], facts["amounts"])
+        if fits:
+            file.state.report_file_ok.append(row.evidence_id)
+        if file.state.is_news(f"report:{row.evidence_id}", why):
+            file.note(
+                "ASSESSMENT",
+                "Compared the police report with the bank records",
+                reason=why,
+                status="OK" if fits else "UNSURE",
+                evidence=[row.evidence_id, *file.state.disputed],
+            )
+
+
+async def _fits_records(
+    file: CaseFile, readable: bool, refs: Sequence[str], amounts: Sequence[int]
+) -> tuple[bool, str]:
     """NB-M03 1.3: the amount and the transaction on a report must match our records."""
-    if not seen.readable:
+    if not readable:
         return False, "The file could not be read, so it proves nothing."
     disputed = file.state.disputed
-    if not disputed:
-        return bool(seen.transfer_refs or seen.amounts), "Used to find the payment."
     found = [t for t in [await file.records.transfer(ref) for ref in disputed] if t]
-    amounts = {t.amount for t in found} | {sum(t.amount for t in found)}
-    if seen.transfer_refs and not set(seen.transfer_refs) & set(disputed):
+    stolen = {t.amount for t in found} | {sum(t.amount for t in found)}
+    if refs and not set(refs) & set(disputed):
         return False, "The file names a different transaction from the one in this case."
-    if seen.amounts and not set(seen.amounts) & amounts:
+    if amounts and not set(amounts) & stolen:
         return False, "The amount in the file differs from the bank record."
-    if not seen.transfer_refs and not seen.amounts:
+    if not refs and not amounts:
         return False, "The file names neither the transaction nor the amount."
     return True, "The file agrees with the bank record."
 
