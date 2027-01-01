@@ -77,6 +77,19 @@ class SignUp(Input):
     password: Annotated[str, Field(min_length=10, max_length=128)]
 
 
+class NewPassword(Input):
+    """Change one's own password. The old one proves that it isn't just an open browser."""
+
+    current: Annotated[str, Field(max_length=128)]
+    new: Annotated[str, Field(min_length=10, max_length=128)]
+
+
+class GivenPassword(BaseModel):
+    """A new password for an officer who forgot theirs. Shown to the admin once, never stored."""
+
+    password: str
+
+
 class SignUpResult(BaseModel):
     """Every new account starts by waiting for an admin."""
 

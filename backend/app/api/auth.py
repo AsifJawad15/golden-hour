@@ -27,7 +27,7 @@ from app.api.dependencies import (
 )
 from app.api.errors import ApiError
 from app.api.passwords import hash_password, password_matches
-from app.api.schemas import LogIn, Me, SignUp, SignUpResult
+from app.api.schemas import LogIn, Me, NewPassword, SignUp, SignUpResult
 from app.config import Settings
 from app.infrastructure.db.session import Database
 from app.infrastructure.db.tables import BankTenant, User, UserSession
@@ -131,6 +131,47 @@ async def log_out(
         SESSION_COOKIE, httponly=True, samesite="lax", secure=settings.cookie_secure, path="/"
     )
     return response
+
+
+@router.post("/password", status_code=204)
+async def change_password(
+    form: NewPassword,
+    request: Request,
+    user: Anyone,
+    db: Db,
+    settings: AppSettings,
+    throttle: Throttle,
+) -> Response:
+    """Change one's own password. Every other browser that is signed in has to sign in again."""
+    refuse_if_fixed(settings, user.email)
+    address = _address(request)
+    _refuse_if_too_many(throttle.try_login(user.email, address))
+    found = await _find_user(db, user.email)
+    old_hash = found[0].password_hash if found else None
+    if not await password_matches(form.current, old_hash):
+        raise ApiError(400, "WRONG_PASSWORD", "Your current password is not right.")
+    throttle.was_right(user.email, address)
+    new_hash = await hash_password(form.new)
+    async with db.transaction() as session:
+        await session.execute(
+            update(User).where(User.id == user.user_id).values(password_hash=new_hash)
+        )
+        await session.execute(
+            delete(UserSession).where(
+                UserSession.user_id == user.user_id,
+                UserSession.token_hash != session_hash(request.cookies[SESSION_COOKIE]),
+            )
+        )
+        audit.record(session, user.email, "PASSWORD_CHANGED", user.email)
+    return Response(status_code=204)
+
+
+def refuse_if_fixed(settings: Settings, email: str) -> None:
+    """The first users' passwords live in the host's settings and come back at every start."""
+    if settings.owns_login(email):
+        raise ApiError(
+            409, "FIXED_PASSWORD", "This account's password is set in the settings of the host."
+        )
 
 
 @router.get("/me")

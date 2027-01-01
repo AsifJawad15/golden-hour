@@ -41,7 +41,14 @@ export function SignInPage() {
           {signIn.isPending ? 'Signing in' : 'Sign in'}
         </Button>
       </form>
-      <p className="mt-5 text-muted">
+      <details className="mt-5 text-muted">
+        <summary className="cursor-pointer font-medium text-ink">Forgot your password?</summary>
+        <p className="mt-1">
+          Call the Golden Hour administrator. Once they know it is you, they give you a new one. We send no reset links,
+          because anybody could ask for one.
+        </p>
+      </details>
+      <p className="mt-3 text-muted">
         New bank officer?{' '}
         <Link to="/signup" className="font-medium text-ink underline underline-offset-2">
           Ask for access

@@ -91,6 +91,7 @@ function BankView({ bank }: { bank: BankTenant }) {
                   <span className="text-sm text-muted">No access until the bank is approved</span>
                 )}
                 <Tag label={accessLabel(officer.status)} />
+                <ResetButton officer={officer} />
                 <AccessButton
                   name={officer.name}
                   open={officer.status === 'APPROVED'}
@@ -107,6 +108,54 @@ function BankView({ bank }: { bank: BankTenant }) {
         <p className="border-t border-line px-4 py-3 text-muted sm:px-6">Nobody from this bank has asked for access.</p>
       )}
     </li>
+  )
+}
+
+/** A new password for an officer who forgot theirs. It is shown once, to be read out to them. */
+function ResetButton({ officer }: { officer: Officer }) {
+  const [asking, setAsking] = useState(false)
+  const reset = useMutation({ mutationFn: () => api.resetPassword(officer.id) })
+
+  /** Forgets the password as well, so that it can't be seen again. */
+  function close() {
+    setAsking(false)
+    reset.reset()
+  }
+
+  return (
+    <>
+      <Button look="quiet" aria-label={`Reset password: ${officer.name}`} onClick={() => setAsking(true)}>
+        Reset password
+      </Button>
+      {asking && (
+        <Modal title={reset.data ? `New password for ${officer.name}` : `Reset password of ${officer.name}?`} onClose={close}>
+          {reset.data ? (
+            <div role="status" className="space-y-3">
+              <p className="rounded-sm bg-sunken px-3 py-2 font-mono text-lg select-all wrap-anywhere">{reset.data.password}</p>
+              <p>You see it only this once. Tell it to the officer, who should change it after signing in.</p>
+              <div className="flex justify-end">
+                <Button onClick={close}>Done</Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p>Make sure that you are talking to this officer. The old password stops working and they are signed out.</p>
+              <div className="mt-4">
+                <FormError message={reset.error?.message} />
+              </div>
+              <div className="mt-4 flex justify-end gap-2">
+                <Button look="quiet" autoFocus onClick={close}>
+                  Cancel
+                </Button>
+                <Button busy={reset.isPending} onClick={() => reset.mutate()}>
+                  {reset.isPending ? 'Working' : 'Make a new password'}
+                </Button>
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+    </>
   )
 }
 

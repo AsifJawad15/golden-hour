@@ -13,6 +13,8 @@ Customers' money and details, each bank's view of its own cases, and the truth o
 | Somebody on the internet | Sends false events | The city's key is checked on every event, in constant time |
 | An officer of bank A | Opens a case of bank B | The server checks every request. Hidden cases answer 404, shared cases are masked |
 | A suspended officer | Keeps an open tab | The session, the user and the bank are checked on every request |
+| Somebody at an officer's open browser | Changes the password to keep the access | The old password is asked first, with the same limit on guesses |
+| A stranger who "forgot" a password | Asks for a new one | No public reset. The admin gives a new one after making sure who asks, and it is written down |
 | A foreign website | Uses an officer's session | SameSite cookie, origin check, JSON only |
 | A password guesser | Tries many passwords | Argon2id, limits per address and per account, one answer for every failure |
 | A password guesser with invented addresses | Writes another address into every request | Only a proxy in the host's private network may name a visitor's address |

@@ -53,6 +53,11 @@ class Settings(BaseSettings):
                 return "postgresql+asyncpg://" + url.removeprefix(prefix)
         return url
 
+    def owns_login(self, email: str) -> bool:
+        """Does this sign-in come from the settings? Then a restart would undo a new password."""
+        first = (self.admin_email, self.bcb_email, self.neon_email)
+        return email in {address.strip().lower() for address in first if address}
+
     @property
     def gemini_model_chain(self) -> list[str]:
         """The Gemini models to try, in order."""

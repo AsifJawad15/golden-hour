@@ -39,6 +39,7 @@ ADMIN_REQUESTS = [
     ("POST", "/api/admin/banks/{bank}/suspend", None),
     ("POST", "/api/admin/users/{user_id}/approve", None),
     ("POST", "/api/admin/users/{user_id}/suspend", None),
+    ("POST", "/api/admin/users/{user_id}/reset-password", None),
     ("GET", "/api/admin/activity", None),
     ("GET", "/api/admin/failures", None),
     ("GET", "/api/admin/costs", None),
@@ -47,6 +48,7 @@ ADMIN_REQUESTS = [
     ("GET", "/api/admin/search", None),
 ]
 OPEN_TO_ALL = {"/api/auth/signup", "/api/auth/login", "/api/auth/logout", "/api/auth/me"}
+FOR_ONESELF = {"/api/auth/password"}  # whoever is signed in, for their own account only
 
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
@@ -86,9 +88,15 @@ async def test_this_matrix_covers_every_address(world: World) -> None:
         (method.upper(), path)
         for path, methods in world.app.openapi()["paths"].items()
         for method in methods
-        if path.startswith("/api/") and path not in OPEN_TO_ALL
+        if path.startswith("/api/") and path not in OPEN_TO_ALL | FOR_ONESELF
     }
     assert existing == listed
+
+
+async def test_only_somebody_signed_in_can_change_a_password(world: World) -> None:
+    async with world.browser() as browser:
+        form = {"current": "whatever it was", "new": "whatever it will be"}
+        assert (await browser.post("/api/auth/password", json=form)).status_code == 401
 
 
 @pytest.mark.parametrize(

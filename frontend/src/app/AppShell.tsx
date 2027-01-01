@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Icon } from '../components/Icon'
+import { PasswordForm } from '../features/auth/PasswordForm'
 import { SearchDialog } from '../features/search/SearchDialog'
 import type { Me } from '../lib/types'
 import { Brand } from './Brand'
@@ -85,14 +86,24 @@ export function AppShell({ me, panel }: { me: Me; panel: Panel }) {
   )
 }
 
-/** Who is signed in, and the way out. */
+/** Who is signed in, their password, and the way out. */
 function Account({ me }: { me: Me }) {
   const signOut = useSignOut()
+  const [changing, setChanging] = useState(false)
   return (
     <div className="flex items-center gap-3">
       <p className="hidden max-w-44 truncate text-right text-sm text-muted lg:block" title={me.email}>
         {me.name}
       </p>
+      <button
+        type="button"
+        onClick={() => setChanging(true)}
+        className="h-10 text-sm whitespace-nowrap underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+      >
+        <span className="max-md:hidden">Change password</span>
+        <span className="md:hidden">Password</span>
+      </button>
+      {changing && <PasswordForm me={me} onClose={() => setChanging(false)} />}
       <button
         type="button"
         onClick={() => signOut.mutate()}

@@ -4,11 +4,12 @@ Nothing here touches a case. Suspending a bank changes one status that only the 
 reads; the workflow never looks at it, so the bank's customers stay protected.
 """
 
+import secrets
 import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import audit
@@ -19,10 +20,12 @@ from app.api.admin_queries import (
     read_costs,
     read_overview,
 )
+from app.api.auth import refuse_if_fixed
 from app.api.case_detail import read_case
-from app.api.dependencies import Admin, Db, SignedIn
+from app.api.dependencies import Admin, AppSettings, Db, SignedIn
 from app.api.errors import not_found
 from app.api.pagination import PAGE_SIZE
+from app.api.passwords import hash_password
 from app.api.portal import Cursor, PageSize, SearchText, search_everything
 from app.api.queries import CaseFilter, find_cases
 from app.api.schemas import (
@@ -36,13 +39,14 @@ from app.api.schemas import (
     CasePage,
     Costs,
     FailureList,
+    GivenPassword,
     OfficerRow,
     OutcomeFilter,
     SearchResult,
     StatusFilter,
 )
 from app.domain.models import Bank
-from app.infrastructure.db.tables import BankTenant, User
+from app.infrastructure.db.tables import BankTenant, User, UserSession
 
 router = APIRouter(prefix="/admin", tags=["Admin panel"])
 
@@ -102,6 +106,30 @@ async def suspend_officer(user_id: uuid.UUID, admin: Admin, db: Db) -> OfficerRo
     """Lock one officer out, from their next request on. Their colleagues are not affected."""
     async with db.transaction() as session:
         return await _set_officer_status(session, admin, user_id, "SUSPENDED")
+
+
+@router.post("/users/{user_id}/reset-password")
+async def reset_password(
+    user_id: uuid.UUID, admin: Admin, db: Db, settings: AppSettings
+) -> GivenPassword:
+    """Give an officer who forgot theirs a new password, and sign them out everywhere.
+
+    There is no "forgot password" form for everybody: without mail we could not tell the
+    officer from a stranger. The admin can, for example by calling them.
+    """
+    password = secrets.token_urlsafe(12)
+    new_hash = await hash_password(password)
+    async with db.transaction() as session:
+        user = await session.scalar(
+            select(User).where(User.id == user_id, User.role == "OFFICER").with_for_update()
+        )
+        if user is None:
+            raise not_found("officer")
+        refuse_if_fixed(settings, user.email)
+        user.password_hash = new_hash
+        await session.execute(delete(UserSession).where(UserSession.user_id == user.id))
+        audit.record(session, admin.email, "PASSWORD_RESET", user.email, bank=user.bank)
+    return GivenPassword(password=password)
 
 
 async def _set_bank_status(session: AsyncSession, admin: SignedIn, bank: Bank, status: str) -> bool:

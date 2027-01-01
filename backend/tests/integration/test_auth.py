@@ -264,3 +264,75 @@ async def test_a_restart_does_not_undo_a_suspension(world: World) -> None:
     await seed_first_users(world.db, first_users(PASSWORD))
     async with world.db.transaction() as session:
         assert (await session.get_one(BankTenant, "NEON")).status == "SUSPENDED"
+
+
+# --- A new password ------------
+
+NEW = "a much better password"
+
+
+async def test_an_officer_changes_their_password(world: World) -> None:
+    """The browser in use stays signed in. Another one, perhaps a thief's, does not."""
+    async with world.browser("BCB") as mine, world.browser("BCB") as other:
+        answer = await mine.post("/api/auth/password", json={"current": PASSWORD, "new": NEW})
+        assert answer.status_code == 204
+        assert (await mine.get("/api/auth/me")).status_code == 200
+        assert (await other.get("/api/auth/me")).status_code == 401
+    async with world.browser() as browser:
+        assert (await browser.post(LOGIN, json=right("BCB"))).status_code == 401
+        assert (await browser.post(LOGIN, json=right("BCB") | {"password": NEW})).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("form", "status"),
+    [
+        ({"current": "not the password", "new": NEW}, 400),
+        ({"current": PASSWORD, "new": "short"}, 422),
+    ],
+)
+async def test_a_password_is_not_changed_by_mistake(
+    world: World, form: dict[str, str], status: int
+) -> None:
+    async with world.browser("BCB") as browser:
+        assert (await browser.post("/api/auth/password", json=form)).status_code == status
+        assert (await browser.post(LOGIN, json=right("BCB"))).status_code == 200
+
+
+async def test_an_open_browser_can_not_guess_the_old_password(world: World) -> None:
+    async with world.browser("NEON") as browser:
+        form = {"current": "not the password", "new": NEW}
+        codes = [
+            (await browser.post("/api/auth/password", json=form)).status_code
+            for _ in range(TRIES_PER_EMAIL + 1)
+        ]
+    assert codes == [400] * TRIES_PER_EMAIL + [429]
+
+
+async def test_an_admin_gives_an_officer_a_new_password(world: World) -> None:
+    path = f"/api/admin/users/{world.users['BCB']}/reset-password"
+    async with world.browser("BCB") as officer, world.browser("admin") as admin:
+        assert (await officer.post(path)).status_code == 403
+        given = (await admin.post(path)).json()["password"]
+        assert (await officer.get("/api/auth/me")).status_code == 401
+    async with world.browser() as browser:
+        assert (await browser.post(LOGIN, json=right("BCB"))).status_code == 401
+        fresh = right("BCB") | {"password": given}
+        assert (await browser.post(LOGIN, json=fresh)).status_code == 200
+    async with world.db.transaction() as session:
+        entry = await session.scalar(
+            select(AuditEntry).where(AuditEntry.action == "PASSWORD_RESET")
+        )
+    assert entry and given not in str(entry.detail)
+
+
+async def test_a_password_from_the_settings_can_not_be_changed_here(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The next start would bring the old one back, and everybody would be confused."""
+    fixed = world.app.state.settings.model_copy(update={"bcb_email": email_of("BCB")})
+    monkeypatch.setattr(world.app.state, "settings", fixed)
+    async with world.browser("BCB") as officer, world.browser("admin") as admin:
+        form = {"current": PASSWORD, "new": NEW}
+        mine = await officer.post("/api/auth/password", json=form)
+        reset = await admin.post(f"/api/admin/users/{world.users['BCB']}/reset-password")
+    assert {mine.json()["error"], reset.json()["error"]} == {"FIXED_PASSWORD"}

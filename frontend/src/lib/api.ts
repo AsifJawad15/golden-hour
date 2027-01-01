@@ -103,6 +103,11 @@ export const api = {
     request<{ access: string }>('POST', '/api/auth/signup', form),
   /** Ends the session on the server. */
   logout: () => request<void>('POST', '/api/auth/logout'),
+  /** Changes one's own password and signs out all other browsers. */
+  changePassword: (form: { current: string; new: string }) => request<void>('POST', '/api/auth/password', form),
+  /** Admin: a new password for an officer who forgot theirs. It is shown only this once. */
+  resetPassword: (id: string) =>
+    request<{ password: string }>('POST', `/api/admin/users/${encodeURIComponent(id)}/reset-password`),
 
   // Both sides
   /** One page of cases. `cursor` comes from the page before it. */
