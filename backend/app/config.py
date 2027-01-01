@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     city_url: str = "http://localhost:12027"
     city_key: str = ""
 
-    database_url: str = "postgresql+asyncpg://golden:golden@localhost:5440/golden"
+    database_url: str = "postgresql+asyncpg://golden:golden@127.0.0.1:5440/golden"
 
     # Language models, tried in this order. See infrastructure/llm.
     gemini_api_key: str = ""

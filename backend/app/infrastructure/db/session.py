@@ -12,9 +12,15 @@ from sqlalchemy.ext.asyncio import (
 
 
 class Database:
+    """The connection pool, shared by the whole process."""
+
     def __init__(self, url: str) -> None:
         self.engine: AsyncEngine = create_async_engine(
-            url, pool_size=15, max_overflow=10, pool_pre_ping=True
+            url,
+            pool_size=15,
+            max_overflow=10,
+            pool_pre_ping=True,
+            hide_parameters=True,  # errors must not carry message texts into the log
         )
         self._sessions = async_sessionmaker(self.engine, expire_on_commit=False)
 
@@ -25,4 +31,5 @@ class Database:
             yield session
 
     async def close(self) -> None:
+        """Close all connections when the service stops."""
         await self.engine.dispose()

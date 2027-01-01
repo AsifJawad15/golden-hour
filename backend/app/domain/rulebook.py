@@ -116,7 +116,7 @@ def resolve_rulebook(bank: Bank, policies: Sequence[Policy], at: datetime) -> Ru
     for policy in policies:
         if policy.issuer not in OFFICIAL_ISSUERS:
             set_aside[policy.document_id] = (
-                f"{policy.issuer} may not issue banking rules (City Notice 1, point 1)."
+                f"{policy.issuer} may not issue banking rules (City Notice 1, point 1)"
             )
         elif policy.issuer in (bank, CITY_OFFICE):  # point 2: other banks' rules don't count
             ours.append(policy)
@@ -136,7 +136,7 @@ def resolve_rulebook(bank: Bank, policies: Sequence[Policy], at: datetime) -> Ru
             set_aside.setdefault(
                 loser.document_id,
                 f"Its rule on {kind} gives way to {candidates[0].document_id}, which takes "
-                "precedence (City Notice 1, point 3).",
+                "precedence (City Notice 1, point 3)",
             )
         return read(candidates[0]) if candidates else None
 
@@ -154,15 +154,15 @@ def resolve_rulebook(bank: Bank, policies: Sequence[Policy], at: datetime) -> Ru
 def _why_not_in_force(policy: Policy, ours: Sequence[Policy], at: datetime) -> str | None:
     """The reason a document doesn't apply at this moment, or None if it does."""
     if policy.withdrawn_at and policy.withdrawn_at <= at:
-        return f"{policy.issuer} has withdrawn it (City Notice 1, point 6)."
+        return f"{policy.issuer} has withdrawn it (City Notice 1, point 6)"
     if policy.effective > at.date():
-        return f"It takes effect only on {policy.effective:%d %B %Y} (City Notice 1, point 4)."
+        return f"It takes effect only on {policy.effective:%d %B %Y} (City Notice 1, point 4)"
     for newer in ours:
         # A replacement counts from the day it takes effect. If it is withdrawn later, the
         # old document stays dead: its issuer ended it, and nobody brought it back.
         replaces = newer.replaces == policy.document_id and newer.issuer == policy.issuer
         if replaces and newer.effective <= at.date():
-            return f"{newer.document_id} replaced it."
+            return f"{newer.document_id} replaced it"
     return None
 
 

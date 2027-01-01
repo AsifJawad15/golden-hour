@@ -201,6 +201,8 @@ class CaseDesk:
         self.library = library
         self.city_now = city_now
         self.actions_added: Callable[[], None] = lambda: None  # wakes the outbox worker
+        # How long a temporary freeze really lasted, when that differs from the bank's paper.
+        self.real_minutes: dict[tuple[uuid.UUID, str], int] = {}
         self._records: dict[uuid.UUID, BankRecords] = {}
         self._case_locks: defaultdict[uuid.UUID, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._run_locks: defaultdict[uuid.UUID, asyncio.Lock] = defaultdict(asyncio.Lock)

@@ -15,6 +15,8 @@ CITY_OFFICE = "CITY"  # issuer of city-wide notices, next to the five banks
 
 
 class Bank(StrEnum):
+    """The five banks of the city, by the ids the city uses."""
+
     BCB = "BCB"
     DOEL = "DOEL"
     NEON = "NEON"
@@ -26,6 +28,8 @@ class Bank(StrEnum):
 
 
 class Direction(StrEnum):
+    """Into the account, or out of it."""
+
     IN = "IN"
     OUT = "OUT"
 
@@ -64,6 +68,8 @@ class AccountTransfer:
 
 @dataclass(frozen=True, slots=True)
 class MonthTotals:
+    """What came in and went out of an account in one month."""
+
     month: str  # "2027-01"
     money_in: int
     money_out: int
@@ -71,11 +77,15 @@ class MonthTotals:
 
 
 class FreezeKind(StrEnum):
+    """A temporary freeze ends by itself unless it is confirmed."""
+
     TEMPORARY = "TEMPORARY"
     PERMANENT = "PERMANENT"
 
 
 class FreezeStatus(StrEnum):
+    """Where a freeze stands. UNDER_REVIEW means that the rule behind it changed."""
+
     STARTING = "STARTING"
     ACTIVE = "ACTIVE"
     UNDER_REVIEW = "UNDER_REVIEW"
@@ -85,6 +95,8 @@ class FreezeStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Freeze:
+    """A lock on an amount in an account. The rest of the account stays usable."""
+
     freeze_id: str
     account_id: str
     amount: int
@@ -119,6 +131,8 @@ class Account:
 
 
 class Intent(StrEnum):
+    """What a caller wants from us. It decides which workflow starts."""
+
     THEFT_REPORT = "THEFT_REPORT"
     RELEASE_REQUEST = "RELEASE_REQUEST"  # wants frozen money back
     COMMERCIAL_DISPUTE = "COMMERCIAL_DISPUTE"  # quarrel over goods or a late delivery
@@ -130,6 +144,8 @@ class Intent(StrEnum):
 
 
 class StoryType(StrEnum):
+    """How the money was lost, as the caller tells it."""
+
     UNAUTHORIZED = "UNAUTHORIZED"  # money taken without permission
     DECEIVED = "DECEIVED"  # the owner was tricked into sending it
     NOT_THEFT = "NOT_THEFT"
@@ -137,6 +153,8 @@ class StoryType(StrEnum):
 
 
 class Language(StrEnum):
+    """The language and script a caller writes in, so we can answer in the same."""
+
     BANGLA = "BANGLA"
     BANGLISH = "BANGLISH"  # Bangla in Latin letters
     ENGLISH = "ENGLISH"
@@ -212,6 +230,8 @@ class Reason:
 
 @dataclass(frozen=True, slots=True)
 class Assessment:
+    """The judgement of one account: a score, a band, and every reason behind them."""
+
     score: int
     band: Band
     reasons: tuple[Reason, ...]
@@ -241,6 +261,8 @@ class Trace:
 
 
 class EvidenceKind(StrEnum):
+    """The kinds of proof a bank's rule can ask for."""
+
     TRACE = "TRACE"  # TX-: a transfer that reached the account
     ACCOUNT_CHECK = "ACCOUNT_CHECK"  # an account id we have looked up in this run
     STATEMENT = "STATEMENT"  # ST-: an answer from the caller
@@ -250,6 +272,8 @@ class EvidenceKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class EvidenceItem:
+    """One piece of proof we hold, by the id that a request must name."""
+
     evidence_id: str
     kind: EvidenceKind
     info: CallerInfo | None = None  # what was asked, for STATEMENT and FILE
@@ -276,6 +300,8 @@ class FreezeRule:
 
 @dataclass(frozen=True, slots=True)
 class ReleaseRule:
+    """What a bank needs before it lifts a freeze."""
+
     basis: str
     evidence: tuple[EvidenceKind, ...]
 
@@ -318,6 +344,7 @@ class Policy:
 
     @property
     def has_rules(self) -> bool:
+        """True when the document says something about freezes. Most don't."""
         return bool(self.freeze_rules or self.release_rule or self.night_channel)
 
 
@@ -335,6 +362,8 @@ class Rulebook:
 
 
 class RejectionReason(StrEnum):
+    """Why a bank refused a request, in the city's fixed codes."""
+
     BASIS_INVALID = "BASIS_INVALID"
     EVIDENCE_MISSING = "EVIDENCE_MISSING"
     POLICE_REPORT_REQUIRED = "POLICE_REPORT_REQUIRED"
@@ -349,6 +378,8 @@ class RejectionReason(StrEnum):
 
 
 class Outcome(StrEnum):
+    """How a case ended, in the city's fixed codes."""
+
     RECOVERED = "RECOVERED"
     PARTIAL = "PARTIAL"
     LOST = "LOST"

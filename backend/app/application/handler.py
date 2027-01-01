@@ -12,7 +12,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.application.case_desk import CaseDesk
+from app.application.case_desk import CaseDesk, CaseFile
 from app.application.identity_case import IdentityCase
 from app.application.intake import Intake
 from app.application.release_case import ReleaseCase
@@ -138,6 +138,23 @@ class EventHandler:
             await take_answer(self.desk, file, info, payload["message_id"], payload)
         await self._look(run, case_id)
 
+    def _learn_real_life(self, file: CaseFile, freeze: FreezeRecord, ended: datetime) -> None:
+        """Believe the bank's system over its paper when a freeze ends earlier than written."""
+        planned = int(file.state.noted.get(f"life:{freeze.freeze_id}", 0))
+        if not freeze.expires_at or not planned or not freeze.basis:
+            return
+        real = planned - _minutes(freeze.expires_at - ended)
+        if 0 < real < planned:
+            self.desk.real_minutes[(file.run.id, freeze.basis)] = real
+            file.note(
+                "RULE",
+                f"{freeze.bank}'s temporary freezes really last {real} minutes",
+                reason=f"{freeze.basis} says {planned} minutes, but the bank's system ended this "
+                "one earlier. We believe the system and renew sooner from now on.",
+                bank=freeze.bank,
+                documents=[freeze.basis],
+            )
+
     async def _freeze_lapsed(self, run: Run, payload: dict[str, Any]) -> None:
         """A temporary freeze ended because nobody confirmed it. Record that and look again."""
         async with self.desk.db.transaction() as session:
@@ -149,6 +166,7 @@ class EventHandler:
             mine = next(f for f in file.freezes if f.freeze_id == payload["freeze_id"])
             if mine.status != "LAPSED":
                 mine.status = "LAPSED"
+                self._learn_real_life(file, mine, datetime.fromisoformat(payload["at"]))
                 file.note(
                     "RESULT",
                     f"The temporary freeze on {mine.account_id} ended",
@@ -158,6 +176,11 @@ class EventHandler:
                     documents=[mine.basis] if mine.basis else [],
                 )
         await self._look(run, case_id)
+
+
+def _minutes(span: timedelta) -> int:
+    """Whole minutes in a span of time, rounded to the nearest."""
+    return round(span.total_seconds() / 60)
 
 
 def _is_due(state: dict[str, Any], now: datetime) -> bool:

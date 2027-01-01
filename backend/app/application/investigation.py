@@ -6,6 +6,7 @@ ends there: what an honest shop does with its takings is not our business.
 
 import asyncio
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from sqlalchemy import func, select
 
@@ -61,7 +62,8 @@ async def investigate(
 ) -> Picture:
     """Follow the disputed payments and judge every account the money reached."""
     policies = await library.policies(file.run.id)
-    picture = Picture(disputed, check, trace_all(disputed, {}))
+    holds = _holds(file)
+    picture = Picture(disputed, check, trace_all(disputed, {}, holds=holds))
     known: dict[str, list[AccountTransfer]] = {}  # what the tracer may follow
 
     # Each round reads the accounts the money newly reached, so the trail grows hop by hop.
@@ -78,13 +80,24 @@ async def investigate(
             seen = await _assess(file, picture, account_id)
             picture.assessments[account_id] = seen
             known[account_id] = history if seen.band != Band.LOW else []
-        picture.trace = trace_all(disputed, known)
+        picture.trace = trace_all(disputed, known, holds=holds)
 
     # Second pass: now we also know where each account sent the money on to.
     for account_id in list(picture.assessments):
         if picture.assessments[account_id].band != Band.LOW:
             picture.assessments[account_id] = await _assess(file, picture, account_id)
     return picture
+
+
+def _holds(file: CaseFile) -> dict[str, list[tuple[datetime, int]]]:
+    """From when this case's own freezes keep how much money in each account.
+
+    Frozen money can't leave, so what goes out afterwards is not the stolen money.
+    """
+    holds: dict[str, list[tuple[datetime, int]]] = {}
+    for freeze in file.holding():
+        holds.setdefault(freeze.account_id, []).append((freeze.created_at, freeze.amount))
+    return holds
 
 
 async def _read(file: CaseFile, account_id: str) -> tuple[Account | None, list[AccountTransfer]]:

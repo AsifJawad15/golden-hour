@@ -13,6 +13,8 @@ Money has no name on it, so we need fair rules for mixed accounts:
   stands in line before ours. Once it has been passed on, the small cut that stays behind
   is settled and no longer stands in line.
 - Small ordinary spending is the owner's own, as far as the owner's own money covers it.
+- Money that a freeze holds cannot leave. What goes out of a frozen account afterwards is
+  money the freeze didn't catch, or the owner's own.
 
 For every account: stolen in = stolen out + stolen resting. The total can never exceed the
 disputed amount, so we can never ask a bank to freeze more than was reported.
@@ -23,6 +25,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from itertools import groupby
+from types import MappingProxyType
 
 from app.domain.history import material_floor, party
 from app.domain.models import CASH, AccountTransfer, Direction, Hop, Trace, Transfer
@@ -33,31 +36,40 @@ WAITING_WINDOW = timedelta(hours=6)
 SETTLED_SHARE = 0.15
 # Stands for an account that a bank doesn't name. The part after it is the transfer's ref.
 UNKNOWN_ACCOUNT = "UNKNOWN:"
+# For each account its freezes: the time from which one was active, and the amount it holds.
+Holds = Mapping[str, Sequence[tuple[datetime, int]]]
+NO_HOLDS: Holds = MappingProxyType({})
 
 
 def trace_money(
     disputed: Transfer,
     histories: Mapping[str, Sequence[AccountTransfer]],
     max_depth: int = 6,
+    holds: Holds = NO_HOLDS,
 ) -> Trace:
     """Follow the disputed transfer as far as the known histories reach.
 
     `trace.unexplored` lists accounts that received stolen money but whose transfers
     are not in `histories` yet. Callers fetch those and call again until it is empty.
     """
-    return trace_all((disputed,), histories, max_depth)
+    return trace_all((disputed,), histories, max_depth, holds)
 
 
 def trace_all(
     disputed: Sequence[Transfer],
     histories: Mapping[str, Sequence[AccountTransfer]],
     max_depth: int = 6,
+    holds: Holds = NO_HOLDS,
 ) -> Trace:
     """Follow several payments of one theft together, so money that merges is added up.
 
     Each hop is listed once, in time order. Money that reaches `max_depth` is reported as
     resting there: it is the last place we can vouch for. If one disputed payment is made
     out of another, it is the same money and is counted once.
+
+    `holds` are the freezes that hold money now. Stolen money that was in the account when
+    a freeze began stays there, up to its amount. Name each freeze once, also if renewed,
+    and leave out freezes that lapsed or were released: their money can leave again.
     """
     if not disputed:
         return Trace(hops=())
@@ -70,7 +82,13 @@ def trace_all(
         own={account: floor + _saved(rows, start) for account, rows in histories.items()},
     )
     moves = [t for t in _all_transfers(disputed, histories) if t.at >= start]
-    for _, same_minute in groupby(sorted(moves, key=lambda t: (t.at, t.ref)), lambda t: t.at):
+    freezes = sorted((since, account, held) for account in holds for since, held in holds[account])
+    for now, same_minute in groupby(sorted(moves, key=lambda t: (t.at, t.ref)), lambda t: t.at):
+        # A transfer in the very minute of a freeze is taken to have left just before it: we
+        # must not promise the victim money that may already be gone.
+        while freezes and freezes[0][0] < now:
+            _, account, held = freezes.pop(0)
+            replay.hold(account, held)
         for move in _arrivals_first(list(same_minute)):
             replay.play(move)
     return replay.result(explored=histories.keys())
@@ -94,6 +112,7 @@ class _Lot:
     left: int
     stolen: int  # the part of `left` that is stolen
     depth: int  # hops since the theft; 0 when nothing in it is stolen
+    held: int = 0  # the part of `stolen` that a freeze keeps here
 
     @property
     def settled(self) -> bool:
@@ -134,6 +153,16 @@ class _Replay:
         else:
             self.own[target] = self._own(target) + move.amount
 
+    def hold(self, account: str, amount: int) -> None:
+        """Begin a freeze: pin down the stolen money that is here now, oldest first.
+
+        Only what is here now. Money that arrives later can still run through the account.
+        """
+        for lot in self.lots[account]:
+            caught = min(amount, lot.stolen - lot.held)
+            lot.held += caught
+            amount -= caught
+
     def result(self, explored: Collection[str]) -> Trace:
         """Sum up where the stolen money is now, and whose transfers we still need."""
         resting = {a: sum(lot.stolen for lot in lots) for a, lots in self.lots.items()}
@@ -167,10 +196,8 @@ class _Replay:
         # `sorted` is stable, so within each group the oldest arrival stays first.
         stolen, depths = 0, []
         for lot in sorted(reachable, key=lambda lot: lot.settled):
-            taken = min(lot.left, amount)
-            if not taken:
-                break
-            stolen_part = min(lot.stolen, taken)
+            taken = min(lot.left - lot.held, amount)
+            stolen_part = min(lot.stolen - lot.held, taken)
             lot.left -= taken
             lot.stolen -= stolen_part
             amount -= taken

@@ -5,6 +5,7 @@ the current facts and works out what is still missing. This is the little it mus
 between two looks.
 """
 
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any
 
@@ -36,9 +37,13 @@ class CaseState:
 
     @classmethod
     def load(cls, raw: dict[str, Any] | None) -> "CaseState":
-        """Read the state back. Fields from an older version of the code are ignored."""
+        """Read the state back. Fields from an older version of the code are ignored.
+
+        The copy matters: if both shared their lists, a change would also change the stored
+        original, and the database layer would see nothing to save.
+        """
         known = {f.name for f in fields(cls)}
-        return cls(**{k: v for k, v in (raw or {}).items() if k in known})
+        return cls(**{k: deepcopy(v) for k, v in (raw or {}).items() if k in known})
 
     def dump(self) -> dict[str, Any]:
         """The state as plain JSON, for the database."""

@@ -30,6 +30,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
+    """Parent of all tables. It maps Python types to Postgres types in one place."""
+
     type_annotation_map = {
         datetime: DateTime(timezone=True),
         dict[str, Any]: JSONB,
@@ -116,6 +118,8 @@ class OutboxAction(Base):
 
 
 class Message(Base):
+    """A customer's message, what we understood from it, and our reply if it needed no case."""
+
     __tablename__ = "messages"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -214,6 +218,8 @@ class CaseStep(Base):
 
 
 class Evidence(Base):
+    """Something that supports a request: a transfer, a statement, a file or an approval."""
+
     __tablename__ = "evidence"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -266,6 +272,8 @@ class MoneyHop(Base):
 
 
 class FreezeRecord(Base):
+    """A freeze that a bank accepted for one of our cases."""
+
     __tablename__ = "freezes"
 
     run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("runs.id"), primary_key=True)
