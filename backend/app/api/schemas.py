@@ -306,6 +306,7 @@ class CaseDetail(CaseRow):
 
     summary: str
     unsure: list[str]
+    held_for_now: int  # the part of `frozen_amount` that a bank may still let go
     message_to_caller: str | None
     report_to_bank: str | None
     visibility_note: str
@@ -431,6 +432,7 @@ class RunRow(BaseModel):
     messages: int
     cases: int
     open_cases: int
+    frozen_amount: int  # stolen money that freezes of this run hold
     created_at: datetime
 
 

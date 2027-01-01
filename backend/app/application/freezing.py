@@ -347,8 +347,20 @@ class Freezer:
             self._evidence_for(file, freeze.account_id),
             kind=FreezeKind(freeze.kind),
         )
-        tries = file.actions_of("CONFIRM_FREEZE", freeze_id=freeze.freeze_id)
-        if plan.ready and len(tries) < MAX_REFUSALS:
+        # Counted anew after a change of rules: what was refused before may be right now.
+        version = f"confirm:{freeze.freeze_id}:{file.state.rule_changes}:"
+        tries = [
+            a
+            for a in file.actions_of("CONFIRM_FREEZE", freeze_id=freeze.freeze_id)
+            if version in a.idempotency_key
+        ]
+        refused = any(
+            (a.result or {}).get("status") == "REJECTED"
+            and a.params["basis"] == plan.basis
+            and set(a.params["evidence"]) == set(plan.evidence)
+            for a in tries
+        )
+        if plan.ready and not refused and len(tries) < MAX_REFUSALS:
             await file.act(
                 "CONFIRM_FREEZE",
                 {
@@ -356,7 +368,7 @@ class Freezer:
                     "basis": plan.basis,
                     "evidence": list(plan.evidence),
                 },
-                key=f"confirm:{freeze.freeze_id}:{file.state.rule_changes}:{len(tries)}",
+                key=f"{version}{len(tries)}",
                 title=f"Asked {freeze.bank} to make the freeze on {freeze.account_id} permanent",
                 reason=plan.explanation,
                 bank=freeze.bank,

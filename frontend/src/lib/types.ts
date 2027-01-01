@@ -165,6 +165,8 @@ export interface LlmCall {
 }
 
 export interface CaseDetail extends CaseRow {
+  /** The part of `frozen_amount` that a bank may still let go. */
+  held_for_now: number
   summary: string
   unsure: string[]
   message_to_caller: string | null
@@ -246,6 +248,7 @@ export interface RunRow {
   messages: number
   cases: number
   open_cases: number
+  frozen_amount: number
   created_at: string
 }
 

@@ -8,7 +8,7 @@ import { duration, plural, taka, usd } from '../../lib/format'
 import { bankName, caseKind, caseState, judgement, judgementPoints, judgementSentence } from '../../lib/labels'
 import type { CaseDetail } from '../../lib/types'
 import { MoneyBar } from './MoneyBar'
-import { hasLoss, heldForNow, story, tally } from './story'
+import { hasLoss, story, tally } from './story'
 
 /** The top block of a case page, down to who may see what and the LLM cost. */
 export function Headline({ detail }: { detail: CaseDetail }) {
@@ -27,7 +27,7 @@ export function Headline({ detail }: { detail: CaseDetail }) {
         </h1>
         <p className="max-w-[75ch] text-lg">{story(detail)}</p>
         {hasLoss(detail) ? (
-          <MoneyBar tally={money} forNow={heldForNow(detail, detail.freezes)} />
+          <MoneyBar tally={money} forNow={detail.held_for_now} />
         ) : (
           money.stolen > 0 && (
             <dl>

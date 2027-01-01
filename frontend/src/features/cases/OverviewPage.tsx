@@ -49,7 +49,7 @@ export function OverviewPage() {
                     value: taka(data.frozen_amount),
                     to: '/freezes',
                     tone: 'blue',
-                    note: `${count(data.active_freezes)} in force`,
+                    note: `${count(data.active_freezes)} in force, all runs`,
                   },
                 ]}
               />

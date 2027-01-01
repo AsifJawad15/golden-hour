@@ -421,6 +421,22 @@ def test_a_correction_cannot_freeze_an_honest_shop_or_an_old_acquaintance():
     assert shop.band == Band.LOW
 
 
+def test_opinions_alone_never_lift_a_freeze_but_facts_do():
+    """A lesson from another case and the model's doubt change nothing about this payment."""
+    opinions = {"corrections": (correction("SHOULD_NOT_FREEZE"),) * 2, "story_points": -15}
+    before = judge(history=QUIET_PAST, ctx=context(arrived(10_000)), amount=10_000)
+    shaken = context(arrived(10_000), already_held=True, **opinions)
+    held = judge(history=QUIET_PAST, ctx=shaken, amount=10_000)
+    assert before.band == held.band == Band.MIDDLE
+    assert held.score < before.score
+    if held.score < MIDDLE_FROM:
+        assert any("have not changed" in doubt for doubt in held.unsure)
+
+    quarrel = (*TRUE_REPORT, Reason("QUARREL_OVER_GOODS", -40, "The caller corrected it."))
+    corrected = context(arrived(10_000), already_held=True, report_reasons=quarrel)
+    assert judge(history=QUIET_PAST, ctx=corrected, amount=10_000).band == Band.LOW
+
+
 def test_a_correction_cannot_make_a_freeze_without_other_evidence():
     ctx = context(arrived(300), report_reasons=(), corrections=(correction("SHOULD_FREEZE", ()),))
     result = judge(history=QUIET_PAST, ctx=ctx, amount=300)

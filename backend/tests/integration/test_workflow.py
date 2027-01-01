@@ -71,6 +71,8 @@ async def night(database: Database) -> Night:
     """
     async with database.transaction() as session:
         await session.execute(delete(Correction))
+        await session.execute(delete(User))
+        await session.execute(delete(BankTenant))
     night = Night(database)
     await night.begin()
     night.opens(VICTIM, balance=50_000)
@@ -296,6 +298,27 @@ async def test_an_officers_correction_is_used_and_shown_in_a_later_similar_case(
     await rob(later)
     used = (await later.case()).state["corrections_used"]
     assert [(c["reason"], c["from_case"]) for c in used] == [("He is a tutor.", str(first.id))]
+
+
+@pytest.mark.parametrize("points", [-10, -15])
+async def test_an_old_correction_and_an_opinion_do_not_lift_a_freeze(night: Night, points: int):
+    """Seen in a review: together they pushed the score below the line, with no new fact."""
+    await test_an_officers_correction_is_used_and_shown_in_a_later_similar_case(night)
+    async with night.db.transaction() as session:
+        correction = (await session.scalars(select(Correction))).one()
+    later = Night(night.db)
+    await later.begin()
+    later.opens(VICTIM, balance=50_000)
+    later.opens(THIEF)
+    later.claims = night.claims
+    await rob(later)
+    await later.answers("REQUEST_FREEZE", ACCEPTED)
+    later.opinion = StoryOpinion(StoryType.NOT_THEFT, points, "It may be a private matter.")
+    await later.says("HOW_IT_HAPPENED", "he had my code", "ST-1")
+    case = await later.case()
+    assert case.state["corrections_used"][0]["from_case"] == str(correction.case_id)
+    assert case.score < 35 and case.band == "MIDDLE"
+    assert not await later.asked("RELEASE_FREEZE")
 
 
 async def test_a_freeze_answered_after_closing_is_still_recorded(night: Night):
@@ -721,6 +744,24 @@ async def test_we_believe_the_banks_system_over_its_paper(night: Night):
     await night.event("FREEZE_LAPSED", freeze_id="freeze-1", at=night.now.isoformat())
     titles = [step.title for step in await night.record()]
     assert "NEON's temporary freezes really last 20 minutes" in titles
+
+
+async def test_a_refused_confirmation_is_not_repeated_but_a_new_rule_gets_a_new_try(night: Night):
+    """The same request would only be refused again. It must not use up the tries either."""
+    await frozen_for_now(night)
+    await police_report_arrives(night)
+    old = (await night.asked("CONFIRM_FREEZE"))[0].params["basis"]
+    await night.answers("CONFIRM_FREEZE", {"status": "REJECTED", "reason": "BASIS_INVALID"})
+    await night.minutes_pass(2)
+    assert not await night.asked("CONFIRM_FREEZE"), "nothing has changed yet"
+    document = {"id": "RULE-NEON-REPLACED", "title": "New rule", "body": "text", "attachment": None}
+    await night.event(
+        "RULE_CHANGE", bank="NEON", withdrawn=old, freezes_under_review=["freeze-1"],
+        document=document,
+    )  # fmt: skip
+    await night.minutes_pass(2)
+    bases = [a.params["basis"] for a in await night.asked("CONFIRM_FREEZE")]
+    assert bases == ["RULE-NEON-REPLACED"]
 
 
 async def test_what_we_learned_about_a_bank_survives_a_restart(night: Night):

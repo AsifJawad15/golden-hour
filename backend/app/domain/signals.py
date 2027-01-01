@@ -115,6 +115,11 @@ POINTS: dict[str, int] = {
 STORY_LIMIT = 15  # a language model's opinion can tip a balance but never decide
 CORRECTION_STEP = 8  # one officer's correction of a similar case
 CORRECTION_LIMIT = 12  # lessons bend the score a little. Records still decide
+OPINIONS = frozenset({"STORY", "PAST_CORRECTION"})  # a model's view, and other cases' lessons
+ONLY_OPINIONS = (
+    "Only the model's opinion and lessons from other cases speak against this freeze. The bank "
+    "records have not changed, so it stays until they do or the caller corrects the report."
+)
 OTHER_VICTIMS = frozenset({"OTHER_REPORT", "OTHER_REPORTS"})
 REPORT_CODES = frozenset({"REPORT_CONFIRMED", "REPORT_DOUBTFUL", "STORY"})
 DERIVED_CODES = REPORT_CODES | {"PAST_CORRECTION", "PROTECTED"}  # say nothing about behaviour
@@ -152,6 +157,7 @@ class AccountContext:
     usual_activity: tuple[UsualActivity, ...] = ()  # the bank's guide, by account type
     next_accounts: Mapping[str, Account] = field(default_factory=dict)  # where money went on to
     corrections: tuple[PastCorrection, ...] = ()
+    already_held: bool = False  # a freeze of this case holds money here
 
 
 def assess_account(
@@ -184,7 +190,13 @@ def assess_account(
         reasons.append(Reason("PROTECTED", MIDDLE_FROM - 1 - total, text))
     score = max(0, min(100, sum(r.points for r in reasons)))
     reasons.sort(key=lambda r: (r.code == "PROTECTED", -abs(r.points)))
-    return Assessment(score, band_for(score), tuple(reasons), _unsure(facts, reasons))
+    band, unsure = band_for(score), _unsure(facts, reasons)
+    facts_alone = score - sum(r.points for r in reasons if r.code in OPINIONS)
+    if context.already_held and not protected and score < MIDDLE_FROM <= facts_alone:
+        # Nothing about the payment has changed. Giving the money back can't be undone.
+        band = Band.MIDDLE
+        unsure = (*unsure, ONLY_OPINIONS)
+    return Assessment(score, band, tuple(reasons), unsure)
 
 
 def is_protected(assessment: Assessment) -> bool:

@@ -117,6 +117,7 @@ async def read_case(session: AsyncSession, viewer: Viewer, case_id: uuid.UUID) -
         **row.model_dump(),
         summary=clean.text(case.summary),
         unsure=clean.texts(case.unsure or []),
+        held_for_now=held_for_now(case, accounts, [freeze for freeze, _ in freezes]),
         message_to_caller=clean.optional(case.message_to_caller) if is_callers_bank else None,
         report_to_bank=clean.optional(case.report_to_bank),
         visibility_note=visibility_note(viewer, reading.banks, reading.caller_banks),
@@ -130,6 +131,23 @@ async def read_case(session: AsyncSession, viewer: Viewer, case_id: uuid.UUID) -
         corrections_used=await _corrections_used(session, reading),
         llm=await _cost(session, case.id, row.llm_cost_usd),
     )
+
+
+def held_for_now(
+    case: Case, accounts: Sequence[CaseAccount], freezes: Sequence[FreezeRecord]
+) -> int:
+    """Stolen money that only a temporary freeze, or one under review, holds.
+
+    Counted account by account, like `closing.secured`: money may have left before the freeze
+    came, and then a freeze is larger than the stolen money it holds.
+    """
+    total = 0
+    for account in accounts:
+        mine = [f for f in freezes if f.account_id == account.account_id and f.status in HOLDING]
+        for_good = sum(f.amount for f in mine if f.kind == "PERMANENT" and f.status == "ACTIVE")
+        held = min(sum(f.amount for f in mine), account.stolen_resting)
+        total += held - min(for_good, account.stolen_resting)
+    return min(total, case.frozen_amount)
 
 
 async def _open(session: AsyncSession, viewer: Viewer, case: Case) -> _Reading:

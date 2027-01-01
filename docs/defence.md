@@ -70,8 +70,8 @@ We learned it in a test run: we had closed after 15 minutes and lost 22,000 Tk. 
 at once that the money is safe.
 
 **What does it cost?**
-Each case shows one number: the list price of its model calls. Clear cases need two calls, doubtful
-ones three. We use free keys today, so it is an estimate.
+Each case shows one number: the list price of its model calls. Most cases need two to
+five calls. We use free keys today, so it is an estimate.
 
 **Stolen and honest money are mixed in one account. Which money moved on?**
 We assume the stolen part moves first, and when several sources merge we count the shorter way back

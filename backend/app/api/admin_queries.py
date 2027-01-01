@@ -66,8 +66,15 @@ async def _runs(session: AsyncSession) -> list[RunRow]:
     open_cases = (
         select(func.count()).where(Case.run_id == Run.id, Case.status == "OPEN").scalar_subquery()
     )
+    frozen = (
+        select(func.coalesce(func.sum(Case.frozen_amount), 0))
+        .where(Case.run_id == Run.id, Case.kind == "THEFT")
+        .scalar_subquery()
+    )
     found = await session.execute(
-        select(Run, messages, cases, open_cases).order_by(Run.created_at.desc()).limit(MAX_RUNS)
+        select(Run, messages, cases, open_cases, frozen)
+        .order_by(Run.created_at.desc())
+        .limit(MAX_RUNS)
     )
     return [
         RunRow(
@@ -81,9 +88,10 @@ async def _runs(session: AsyncSession) -> list[RunRow]:
             messages=message_count,
             cases=case_count,
             open_cases=open_count,
+            frozen_amount=frozen_amount,
             created_at=run.created_at,
         )
-        for run, message_count, case_count, open_count in found
+        for run, message_count, case_count, open_count, frozen_amount in found
     ]
 
 

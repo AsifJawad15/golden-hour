@@ -89,7 +89,7 @@ function Totals({ totals }: { totals: AdminOverview['totals'] }) {
         { label: 'Open cases', value: count(totals.open_cases), to: '/admin/cases?status=OPEN' },
         { label: 'All cases', value: count(totals.cases), to: '/admin/cases' },
         { label: 'Messages read', value: count(totals.messages) },
-        { label: 'Money frozen', value: taka(totals.frozen_amount), tone: 'blue' },
+        { label: 'Money frozen', value: taka(totals.frozen_amount), tone: 'blue', note: 'In all runs so far' },
         {
           label: 'Failures',
           value: count(totals.failures),
@@ -112,7 +112,7 @@ function ByBank({ rows }: { rows: AdminOverview['by_bank'] }) {
           <Th>Bank</Th>
           <Th className="max-sm:hidden">Portal</Th>
           <Th right>Cases</Th>
-          <Th right>Frozen</Th>
+          <Th right>Frozen, all runs</Th>
         </>
       }
     >
@@ -147,7 +147,9 @@ function Runs({ rows }: { rows: RunRow[] }) {
         <li key={run.id} className="px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <span className="font-medium">
-              <span className="font-mono">{run.run}</span>{' '}
+              <Link to={`/admin/cases?q=${encodeURIComponent(run.run)}`} className="font-mono underline underline-offset-2">
+                {run.run}
+              </Link>{' '}
               <span className="text-sm font-normal text-muted">
                 seen <CityTime iso={run.created_at} withDay ours />
               </span>
@@ -155,7 +157,8 @@ function Runs({ rows }: { rows: RunRow[] }) {
             <Tag label={runStatus(run.status)} />
           </div>
           <p className="mt-1 text-sm text-muted">
-            {plural(run.messages, 'message')}, {plural(run.cases, 'case')}, {count(run.open_cases)} still open
+            {plural(run.messages, 'message')}, {plural(run.cases, 'case')}, {count(run.open_cases)} still open,{' '}
+            {taka(run.frozen_amount)} of stolen money frozen
             {run.starts_at && run.ends_at && (
               <>
                 {'. City time '}

@@ -142,6 +142,7 @@ async def _assess(file: CaseFile, picture: Picture, account_id: str) -> Assessme
         usual_activity=rulebook.usual_activity,
         next_accounts={a: picture.accounts[a] for a in onward},
         corrections=picture.corrections[account.bank],
+        already_held=bool(file.holding(account_id)),
     )
     return assess_account(account, picture.histories[account_id], context)
 
