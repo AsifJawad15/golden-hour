@@ -1,0 +1,20 @@
+erDiagram
+  RUN ||--o{ INBOX_EVENT : receives
+  RUN ||--o{ CASE : has
+  RUN ||--o{ MESSAGE : has
+  CASE ||--o{ MESSAGE : groups
+  CASE ||--o{ CASE_STEP : "records, in order"
+  CASE ||--o{ EVIDENCE : holds
+  CASE ||--o{ CASE_ACCOUNT : "judges, with reasons"
+  CASE ||--o{ MONEY_HOP : traces
+  CASE ||--o{ FREEZE : places
+  CASE ||--o{ OUTBOX_ACTION : asks
+  CASE ||--o{ LLM_CALL : costs
+  CASE ||--o{ CASE_LINK : "linked by a suspect"
+  CASE ||--o{ CASE_BANK : "visible to"
+  CASE ||--o{ CORRECTION : "corrected by officers"
+  BANK_TENANT ||--o{ USER : employs
+  USER ||--o{ USER_SESSION : "signed in"
+  USER ||--o{ NOTICE : writes
+  BANK_TENANT ||--o{ NOTICE : publishes
+  RUN |o--o{ BANK_DOCUMENT : "changes in this run only"

@@ -1,0 +1,17 @@
+flowchart LR
+  %% An invented example. Amounts are whole Taka.
+  V["Victim<br/>BCB<br/>lost 85,000"] -- "85,000" --> A["Account A<br/>BCB, score HIGH"]
+  A -- "50,000" --> B["Account B<br/>NEON, score HIGH"]
+  A -- "33,000" --> C["Account C<br/>DOEL, score HIGH"]
+  A -. "2,000 stays behind" .-> AF["Frozen 2,000"]
+  B --> BF["Frozen 50,000<br/>temporary, until the GD copy arrives"]
+  C -- "20,000" --> CASH["Cash<br/>gone"]
+  C --> CF["Frozen 13,000"]
+  A -- "150 at a grocery" --> S["Honest shop<br/>trail ends, never frozen"]
+
+  classDef frozen fill:#dcebfa,stroke:#2b6cb0,color:#0f2a47
+  classDef lost fill:#fbe3e0,stroke:#b23b2e,color:#3d100b
+  classDef ok fill:#e2f1e7,stroke:#2f7d4f,color:#0f2e1c
+  class AF,BF,CF frozen
+  class CASH lost
+  class S ok

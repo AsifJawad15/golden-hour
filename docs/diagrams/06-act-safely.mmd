@@ -1,0 +1,14 @@
+stateDiagram-v2
+  direction LR
+  [*] --> QUEUED: decision and action<br/>saved together
+  QUEUED --> STARTED: the city took it
+  QUEUED --> QUEUED: 503, bank is down<br/>wait and repeat
+  QUEUED --> UNKNOWN: 504 or silence<br/>it may have worked
+  UNKNOWN --> STARTED: same key again<br/>bank knows the first request
+  UNKNOWN --> CHECKING: freeze only<br/>ask the bank for its list
+  CHECKING --> DONE: found there, adopt it
+  CHECKING --> QUEUED: not there<br/>safe to send again
+  STARTED --> DONE: result event arrives
+  QUEUED --> FAILED: refused for good
+  DONE --> [*]
+  FAILED --> [*]

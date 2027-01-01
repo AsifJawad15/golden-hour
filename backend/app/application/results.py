@@ -26,6 +26,16 @@ WORTH_READING = (
 )
 TRANSFER_REF = re.compile(r"\bTX-\d+\b", re.IGNORECASE)
 
+ACTION_WORDS = {
+    "WATCH_ACCOUNT": "watch the account",
+    "ASK_CALLER": "ask the caller",
+    "REQUEST_FREEZE": "send the freeze request",
+    "CONFIRM_FREEZE": "send the confirmation",
+    "RELEASE_FREEZE": "send the release request",
+    "ESCALATE": "ask for an approval",
+    "SEND_CODE": "send a one-time code",
+    "LIST_REQUESTS": "ask the bank which requests it has",
+}
 REJECTION_WORDS = {
     RejectionReason.BASIS_INVALID: "that document doesn't allow it, or isn't in force",
     RejectionReason.EVIDENCE_MISSING: "the bank's rule needs other evidence",
@@ -57,7 +67,7 @@ async def digest(desk: CaseDesk, file: CaseFile) -> None:
         elif action.status == "FAILED":
             file.note(
                 "RESULT",
-                "An action could not be done",
+                f"Could not {ACTION_WORDS[action.type]}",
                 result=action.error or "No reason given",
                 status="FAILED",
                 data={"action": str(action.id)},
@@ -67,6 +77,7 @@ async def digest(desk: CaseDesk, file: CaseFile) -> None:
 async def _take_in(
     desk: CaseDesk, file: CaseFile, action: OutboxAction, result: dict[str, Any]
 ) -> None:
+    """Send each kind of result to the function that understands it."""
     match action.type:
         case "ASK_CALLER":
             info = CallerInfo(action.params["info"])
@@ -114,7 +125,9 @@ async def take_answer(
         caller = Caller(
             writer.customer_id, writer.customer_name, writer.bank, tuple(writer.customer_accounts)
         )
-        claim = await desk.reader.read_message(text, caller, None, file.context(urgent=True))
+        claim = await desk.reader.read_message(
+            _in_context(writer.text, info, text), caller, None, file.context(urgent=True)
+        )
         facts["claim"] = claim_to_json(claim)
     added = await file.add_evidence(
         answer["evidence_id"],
@@ -144,7 +157,19 @@ async def take_answer(
         await read_attachment(desk, file, attachment, info)
 
 
+def _in_context(first_message: str, info: CallerInfo, answer: str) -> str:
+    """An answer read alone is easily misunderstood, so the model sees the first message too.
+
+    Recent activity is the exception: it must be judged by the answer only, or the caller
+    would get credit for facts that came from somewhere else.
+    """
+    if info == CallerInfo.RECENT_ACTIVITY:
+        return answer
+    return f"{first_message}\n\nLater, asked {ASK_WORDS[info]}: {answer}"
+
+
 def _code_matches(file: CaseFile, text: str) -> bool:
+    """Does the caller's answer contain the one-time code we sent?"""
     sent = [(a.result or {}).get("code", "") for a in file.actions_of("SEND_CODE")]
     digits = re.sub(r"\D", "", text)
     return any(code and re.sub(r"\D", "", code) in digits for code in sent)
@@ -210,6 +235,7 @@ async def _fits_records(file: CaseFile, seen: FileFacts) -> tuple[bool, str]:
 
 
 def _rejected(file: CaseFile, action: OutboxAction, result: dict[str, Any], what: str) -> None:
+    """Note a bank's refusal in plain words, with what we do next."""
     reason = RejectionReason(result["reason"])
     file.note(
         "RESULT",
@@ -223,6 +249,7 @@ def _rejected(file: CaseFile, action: OutboxAction, result: dict[str, Any], what
 
 
 def _bank_of(file: CaseFile, action: OutboxAction) -> str | None:
+    """Which bank is this action about?"""
     account_id = action.params.get("account_id")
     freeze_id = action.params.get("freeze_id")
     for freeze in file.freezes:
@@ -232,6 +259,7 @@ def _bank_of(file: CaseFile, action: OutboxAction) -> str | None:
 
 
 def _freeze_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
+    """The bank answered a freeze request."""
     account_id, amount = action.params["account_id"], action.params["amount"]
     if result.get("status") != "ACCEPTED":
         _rejected(file, action, result, f"to freeze {taka(amount)} in {account_id}")
@@ -242,9 +270,12 @@ def _freeze_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any
 def store_freeze(
     file: CaseFile, action: OutboxAction, freeze_id: str, kind: str, renewed: bool
 ) -> None:
+    """Record a freeze that the bank accepted, or the longer life of a renewed one."""
     account_id, amount = action.params["account_id"], action.params["amount"]
     lasts = file.state.noted.get(f"lasts:{action.params['basis']}")
-    expires = file.now + timedelta(minutes=int(lasts)) if kind == "TEMPORARY" and lasts else None
+    # The bank's own time counts, not the moment we got round to reading the result.
+    since = (action.ready_at or file.now).astimezone(file.now.tzinfo)
+    expires = since + timedelta(minutes=int(lasts)) if kind == "TEMPORARY" and lasts else None
     freeze = next((f for f in file.freezes if f.freeze_id == freeze_id), None)
     if freeze is None:
         bank = file.state.noted.get(f"bank:{account_id}", "")
@@ -259,7 +290,7 @@ def store_freeze(
             status="ACTIVE",
             basis=action.params["basis"],
             expires_at=expires,
-            created_at=file.now,
+            created_at=since,
         )
         file.session.add(freeze)
         file.freezes.append(freeze)
@@ -277,6 +308,7 @@ def store_freeze(
 
 
 def _confirm_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
+    """The bank answered a confirm request: the freeze is permanent now, or has ended."""
     freeze = next((f for f in file.freezes if f.freeze_id == action.params["freeze_id"]), None)
     if result.get("status") != "ACCEPTED":
         _rejected(file, action, result, "to confirm the freeze")
@@ -296,6 +328,7 @@ def _confirm_answered(file: CaseFile, action: OutboxAction, result: dict[str, An
 
 
 def _release_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
+    """The bank answered a release request."""
     freeze_id = action.params["freeze_id"]
     if result.get("status") != "ACCEPTED":
         _rejected(file, action, result, "to lift the freeze")
@@ -308,6 +341,7 @@ def _release_answered(file: CaseFile, action: OutboxAction, result: dict[str, An
 
 
 async def _approval_answered(file: CaseFile, action: OutboxAction, result: dict[str, Any]) -> None:
+    """The bank approved or refused a large freeze. An approval becomes evidence."""
     amount, account_id = action.params["amount"], action.params["account_id"]
     if result.get("status") != "APPROVED":
         _rejected(file, action, result, f"approval for {taka(amount)}")

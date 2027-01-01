@@ -44,6 +44,8 @@ TITLES = {
 
 
 class Intake:
+    """Turns an incoming message into a reply, a new case, or an addition to a case."""
+
     def __init__(self, desk: CaseDesk) -> None:
         self.desk = desk
 
@@ -72,6 +74,7 @@ class Intake:
     # --- Reading -----------------------------------------------------------------------
 
     async def _store(self, run: Run, event: dict[str, Any]) -> Message:
+        """Save the message. A repeated event finds the one that is already there."""
         async with self.desk.db.transaction() as session:
             known = await session.scalar(
                 select(Message).where(
@@ -97,6 +100,7 @@ class Intake:
             return message
 
     async def _read(self, run: Run, message: Message, caller: Caller) -> Claim:
+        """Understand the message with the model, and fetch bank records at the same time."""
         if message.claim:
             return claim_from_json(message.claim)
         records = self.desk.records(run)
@@ -120,6 +124,7 @@ class Intake:
         return claim
 
     async def _route(self, run: Run, message: Message, caller: Caller, claim: Claim) -> str:
+        """Decide the kind of work: theft, release, identity check, or only a reply."""
         foreign = [a for a in claim.account_ids if a not in caller.accounts]
         names_payment = bool(message.transfer_ref or claim.transfer_refs)
         match claim.intent:
@@ -136,6 +141,7 @@ class Intake:
     # --- Theft ---------------------------------------------------------------------------
 
     async def _theft(self, run: Run, message: Message, caller: Caller, claim: Claim) -> uuid.UUID:
+        """Find the case a theft report belongs to, or open a new one and link related cases."""
         async with self.desk.run_lock(run):
             ref = await self._likely_payment(run, message, claim)
             transfer = await self.desk.records(run).transfer(ref) if ref else None
@@ -207,6 +213,7 @@ class Intake:
         return None
 
     async def _cases(self, run: Run) -> list[tuple[OpenCase, Case]]:
+        """Every case of this run, in the form the grouping rules need."""
         async with self.desk.db.transaction() as session:
             rows = list(await session.scalars(select(Case).where(Case.run_id == run.id)))
             suspects = await _pairs(
@@ -227,6 +234,7 @@ class Intake:
                     disputed_transfer=c.disputed_transfer,
                     victim_account=c.victim_account,
                     suspect_accounts=frozenset(suspects.get(c.id, ())),
+                    related_transfers=frozenset(c.state.get("disputed", [])),
                     frozen_accounts=frozenset(
                         {*frozen.get(c.id, ()), c.state.get("account_id") or ""} - {""}
                     ),
@@ -240,6 +248,7 @@ class Intake:
     async def _join(
         self, run: Run, message: Message, claim: Claim, placement: Placement
     ) -> uuid.UUID:
+        """Add the message to an existing case about the same matter."""
         case_id = uuid.UUID(placement.case_key)
         async with self.desk.open(run, case_id) as file:
             await self.desk.city.add_message(
@@ -267,6 +276,7 @@ class Intake:
         return case_id
 
     async def _close_duplicate(self, file: CaseFile, claim: Claim, placement: Placement) -> None:
+        """The matter was finished earlier: close this case at once and say so kindly."""
         mine = file.messages[0]
         other = claim.on_behalf_of_other or file.case.victim_account not in mine.customer_accounts
         await closing.close(
@@ -283,6 +293,7 @@ class Intake:
     async def _release(
         self, run: Run, message: Message, caller: Caller, claim: Claim
     ) -> uuid.UUID | None:
+        """Open a release case for the caller's own frozen money, or explain there is none."""
         foreign = [a for a in claim.account_ids if a not in caller.accounts]
         if foreign:
             return await self._identity(run, message, caller, claim)
@@ -307,6 +318,7 @@ class Intake:
             return case_id
 
     async def _frozen(self, run: Run, caller: Caller, claim: Claim) -> Freeze | None:
+        """The freeze the caller means: one of theirs, best matching the amount they named."""
         holding = (FreezeStatus.ACTIVE, FreezeStatus.STARTING, FreezeStatus.UNDER_REVIEW)
         found: list[Freeze] = []
         for account_id in caller.accounts:
@@ -317,6 +329,7 @@ class Intake:
     async def _identity(
         self, run: Run, message: Message, caller: Caller, claim: Claim
     ) -> uuid.UUID:
+        """Open a case for a question about an account that isn't the caller's."""
         account_id = next(a for a in claim.account_ids if a not in caller.accounts)
         case_id = await self._open(run, message, claim, "OTHER")
         async with self.desk.open(run, case_id) as file:
@@ -371,6 +384,7 @@ class Intake:
     # --- Messages that need no case ------------------------------------------------------------
 
     async def _reply(self, run: Run, message: Message, caller: Caller, claim: Claim) -> None:
+        """Answer a message that needs no case, from bank documents, notices and own accounts."""
         if claim.intent in (Intent.SPAM, Intent.THANKS, Intent.UNCLEAR):
             await self._send(run, message, to_caller(claim.intent.value, claim.language))
             return
@@ -387,6 +401,7 @@ class Intake:
     async def _send(
         self, run: Run, message: Message, text: str, sources: list[str] | None = None
     ) -> None:
+        """Send the reply and remember it, with the documents it was based on."""
         await self.desk.city.reply(run.city_run_id, message.city_message_id, text)
         async with self.desk.db.transaction() as session:
             row = await session.get_one(Message, message.id)
@@ -413,6 +428,7 @@ async def _charge_reading_to(file: CaseFile) -> None:
 async def _pairs(
     session: AsyncSession, run: Run, key: Any, value: Any, *where: Any
 ) -> dict[uuid.UUID, set[str]]:
+    """Group values by case, such as the suspect accounts of every case."""
     rows = await session.execute(select(key, value).where(key.class_.run_id == run.id, *where))
     grouped: dict[uuid.UUID, set[str]] = {}
     for case_id, item in rows:

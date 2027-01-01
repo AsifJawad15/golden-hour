@@ -11,6 +11,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Every setting of the service, with a safe default for local work."""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # Byte City: only these two change between the Test Runner and the Evaluator.
@@ -53,9 +55,11 @@ class Settings(BaseSettings):
 
     @property
     def gemini_model_chain(self) -> list[str]:
+        """The Gemini models to try, in order."""
         return [name.strip() for name in self.gemini_models.split(",") if name.strip()]
 
 
 @lru_cache
 def get_settings() -> Settings:
+    """The settings, read once and then shared."""
     return Settings()

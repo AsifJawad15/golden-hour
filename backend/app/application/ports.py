@@ -44,6 +44,8 @@ class BankTimeout(CityError):
 
 @dataclass(frozen=True, slots=True)
 class StartedAction:
+    """The city accepted an action. Its result arrives at `ready_at`."""
+
     action_id: str
     ready_at: datetime  # city time
 
@@ -51,25 +53,49 @@ class StartedAction:
 class City(Protocol):
     """Byte City's API. Look-ups return None when the city has no such thing (404)."""
 
-    async def connect_bank(self, run: str, bank: str, token: str) -> None: ...
-    async def run_state(self, run: str) -> dict[str, Any]: ...
-    async def events_after(self, run: str, n: int) -> list[dict[str, Any]]: ...
+    async def connect_bank(self, run: str, bank: str, token: str) -> None:
+        """Send a bank's token back, which connects that bank for this run."""
 
-    async def transfer(self, run: str, ref: str) -> Transfer | None: ...
-    async def account(self, run: str, account_id: str) -> Account | None: ...
+    async def run_state(self, run: str) -> dict[str, Any]:
+        """Where the run is: its clock, messages and our cases."""
+
+    async def events_after(self, run: str, n: int) -> list[dict[str, Any]]:
+        """Every event after number `n`, to catch up after a restart."""
+
+    async def transfer(self, run: str, ref: str) -> Transfer | None:
+        """One transfer: who sent it, who got it, how much and when."""
+
+    async def account(self, run: str, account_id: str) -> Account | None:
+        """One account: owner, balance, monthly totals and freezes."""
+
     async def account_transfers(
         self, run: str, account_id: str, since: datetime | None = None
-    ) -> list[AccountTransfer]: ...
-    async def freeze(self, run: str, freeze_id: str) -> Freeze | None: ...
-    async def file(self, run: str, file_id: str) -> bytes: ...
+    ) -> list[AccountTransfer]:
+        """Transfers in and out of an account, newest first."""
 
-    async def reply(self, run: str, message_id: str, text: str) -> None: ...
-    async def open_case(self, run: str, message_ids: list[str]) -> str: ...
-    async def add_message(self, run: str, case_id: str, message_id: str) -> None: ...
+    async def freeze(self, run: str, freeze_id: str) -> Freeze | None:
+        """A freeze as it is now."""
+
+    async def file(self, run: str, file_id: str) -> bytes:
+        """The bytes of a PDF that a caller or a bank sent."""
+
+    async def reply(self, run: str, message_id: str, text: str) -> None:
+        """Answer a customer's message without opening a case."""
+
+    async def open_case(self, run: str, message_ids: list[str]) -> str:
+        """Open a case for these messages and return its id. Safe to repeat."""
+
+    async def add_message(self, run: str, case_id: str, message_id: str) -> None:
+        """Add another message about the same matter to a case."""
+
     async def start_action(
         self, run: str, case_id: str, action: dict[str, Any], idempotency_key: str
-    ) -> StartedAction: ...
-    async def action(self, run: str, action_id: str) -> dict[str, Any] | None: ...
+    ) -> StartedAction:
+        """Ask a bank or a caller to do something. The key makes a repeat harmless."""
+
+    async def action(self, run: str, action_id: str) -> dict[str, Any] | None:
+        """An action and its result, or None when the city doesn't know it."""
+
     async def close_case(
         self,
         run: str,
@@ -78,10 +104,14 @@ class City(Protocol):
         message_to_caller: str,
         report_to_bank: str,
         evidence: list[str],
-    ) -> None: ...
+    ) -> None:
+        """Close a case with its outcome, a message and a report. This is final."""
 
-    async def documents(self) -> list[dict[str, Any]]: ...
-    async def document_file(self, document_id: str) -> bytes: ...
+    async def documents(self) -> list[dict[str, Any]]:
+        """Every bank document of the library."""
+
+    async def document_file(self, document_id: str) -> bytes:
+        """The PDF of a bank document."""
 
 
 # --- Language model --------------------------------------------------------------------
@@ -136,6 +166,8 @@ class Passage:
 
 @dataclass(frozen=True, slots=True)
 class Answer:
+    """A reply to a question, with the documents and notices it rests on."""
+
     text: str
     sources: tuple[str, ...]
     answered: bool  # False = the documents do not say; the text admits it
@@ -146,13 +178,19 @@ class Reader(Protocol):
 
     async def read_message(
         self, text: str, caller: Caller, transfer_ref: str | None, ctx: CallContext
-    ) -> Claim: ...
+    ) -> Claim:
+        """Understand what a caller wrote: what they want, and which facts they name."""
+
     async def read_file(
         self, pdf: bytes, asked_for: CallerInfo | None, ctx: CallContext
-    ) -> FileFacts: ...
+    ) -> FileFacts:
+        """Read a caller's PDF, which is often a scan or a photo."""
+
     async def judge_story(
         self, statements: list[str], records: list[str], ctx: CallContext
-    ) -> StoryOpinion: ...
+    ) -> StoryOpinion:
+        """Compare a caller's story with facts from the records. A capped opinion only."""
+
     async def answer_question(
         self,
         question: str,
@@ -162,7 +200,8 @@ class Reader(Protocol):
         passages: list[Passage],
         own_account_facts: list[str],
         ctx: CallContext,
-    ) -> Answer: ...
+    ) -> Answer:
+        """Answer a question from the given passages and facts, and from nothing else."""
 
 
 # --- Bank documents ----------------------------------------------------------------------
@@ -186,9 +225,8 @@ class RuleLibrary(Protocol):
         """The library plus this run's changes, with `withdrawn_at` filled in."""
         ...
 
-    async def apply_change(
-        self, run_id: uuid.UUID, change: RuleChange, ctx: CallContext
-    ) -> Policy: ...
+    async def apply_change(self, run_id: uuid.UUID, change: RuleChange, ctx: CallContext) -> Policy:
+        """Read a document that arrived in the middle of a run and use it from now on."""
 
     async def passages(
         self, run_id: uuid.UUID, bank: Bank, question: str, on: datetime, limit: int = 6

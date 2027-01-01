@@ -31,6 +31,8 @@ from app.infrastructure.db.tables import Case, CaseAccount, Correction
 
 @dataclass(slots=True)
 class Picture:
+    """Everything one investigation found: the trail, the accounts and our judgement of each."""
+
     disputed: list[Transfer]
     check: ReportCheck
     trace: Trace
@@ -41,6 +43,7 @@ class Picture:
 
     @property
     def stolen(self) -> int:
+        """The full amount of this theft, over all its payments."""
         return sum(t.amount for t in self.disputed)
 
     @property
@@ -49,12 +52,14 @@ class Picture:
         return [a for a, seen in self.assessments.items() if seen.band != Band.LOW]
 
     def arrivals(self, account_id: str) -> tuple:
+        """The transfers that brought stolen money into this account."""
         return tuple(h for h in self.trace.hops if h.transfer.to_account == account_id)
 
 
 async def investigate(
     file: CaseFile, library: RuleLibrary, disputed: list[Transfer], check: ReportCheck
 ) -> Picture:
+    """Follow the disputed payments and judge every account the money reached."""
     policies = await library.policies(file.run.id)
     picture = Picture(disputed, check, trace_all(disputed, {}))
     known: dict[str, list[AccountTransfer]] = {}  # what the tracer may follow
@@ -83,6 +88,7 @@ async def investigate(
 
 
 async def _read(file: CaseFile, account_id: str) -> tuple[Account | None, list[AccountTransfer]]:
+    """Read one account and its transfers, as they are right now."""
     account = await file.records.account(account_id, fresh=True)
     if account is None:
         return None, []
@@ -90,6 +96,7 @@ async def _read(file: CaseFile, account_id: str) -> tuple[Account | None, list[A
 
 
 async def _assess(file: CaseFile, picture: Picture, account_id: str) -> Assessment:
+    """Gather what is known around one account and let the scorecard judge it."""
     account = picture.accounts[account_id]
     arrivals = picture.arrivals(account_id)
     upstream = {h.transfer.from_account for h in arrivals if h.depth > 1}

@@ -11,6 +11,8 @@ from typing import Any
 
 @dataclass(slots=True)
 class CaseState:
+    """What a case must remember between two looks."""
+
     disputed: list[str] = field(default_factory=list)  # transfers the theft consists of
     related_checked: bool = False  # other payments of the same theft were looked for
     file_refs: list[str] = field(default_factory=list)  # read from the caller's files
@@ -22,6 +24,7 @@ class CaseState:
     story_points: int = 0
     story_why: str = ""
     story_judged: bool = False
+    story_type: str | None = None  # what the model took the story for, once it was judged
     account_id: str | None = None  # release or identity check: the account in question
     freeze_id: str | None = None  # release: the freeze to judge
     freezes_lifted: list[str] = field(default_factory=list)
@@ -33,10 +36,12 @@ class CaseState:
 
     @classmethod
     def load(cls, raw: dict[str, Any] | None) -> "CaseState":
+        """Read the state back. Fields from an older version of the code are ignored."""
         known = {f.name for f in fields(cls)}
         return cls(**{k: v for k, v in (raw or {}).items() if k in known})
 
     def dump(self) -> dict[str, Any]:
+        """The state as plain JSON, for the database."""
         return asdict(self)
 
     def is_news(self, topic: str, value: str) -> bool:

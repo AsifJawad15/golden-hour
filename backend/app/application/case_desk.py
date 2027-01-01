@@ -58,15 +58,19 @@ class CaseFile:
 
     @property
     def closed(self) -> bool:
+        """True once the case is closed. A closed case accepts nothing more from the city."""
         return self.case.status == "CLOSED"
 
     def claims(self) -> list[tuple[Message, Claim]]:
+        """Every message of the case with what we understood from it."""
         return [(m, claim_from_json(m.claim)) for m in self.messages if m.claim]
 
     def context(self, urgent: bool = False) -> CallContext:
+        """Tells a model call which case pays for it, and whether it is urgent."""
         return CallContext(run_id=self.run.id, case_id=self.case.id, urgent=urgent)
 
     def actions_of(self, kind: str, **params: Any) -> list[OutboxAction]:
+        """All actions of one type, optionally only those with these parameters."""
         return [
             a
             for a in self.actions
@@ -74,9 +78,11 @@ class CaseFile:
         ]
 
     def live(self, kind: str, **params: Any) -> list[OutboxAction]:
+        """Actions of one type whose result we still wait for."""
         return [a for a in self.actions_of(kind, **params) if a.status in LIVE]
 
     def holding(self, account_id: str | None = None) -> list[FreezeRecord]:
+        """Freezes that hold money right now, in one account or in the whole case."""
         return [
             f
             for f in self.freezes
@@ -151,6 +157,7 @@ class CaseFile:
         text: str = "",
         facts: dict[str, Any] | None = None,
     ) -> bool:
+        """Store something that supports a request. False when we already have it."""
         if any(e.evidence_id == evidence_id for e in self.evidence):
             return False
         row = Evidence(
@@ -199,6 +206,7 @@ class CaseDesk:
         self._run_locks: defaultdict[uuid.UUID, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     def records(self, run: Run) -> BankRecords:
+        """The bank records of this run, shared by all its cases."""
         return self._records.setdefault(run.id, BankRecords(self.city, run.city_run_id))
 
     def run_lock(self, run: Run) -> asyncio.Lock:
@@ -238,5 +246,6 @@ class CaseDesk:
 
 
 async def _all(session: AsyncSession, table: Any, case_id: uuid.UUID, order: Any) -> list[Any]:
+    """All rows of one table that belong to this case, in order."""
     rows = await session.scalars(select(table).where(table.case_id == case_id).order_by(order))
     return list(rows)

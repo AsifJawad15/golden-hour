@@ -1,0 +1,107 @@
+flowchart TB
+  %% The whole system on one page. Each numbered block has its own diagram in this folder.
+
+  subgraph CITY["BYTE CITY (Test Runner or Evaluator)"]
+    direction LR
+    CUST["Customers<br/>Bangla, Banglish, English, PDFs"]
+    BANKS["Five banks<br/>BCB, DOEL, NEON, OHB, SKY"]
+    CAPI["City API<br/>look up, act, close"]
+    CUST --- BANKS --- CAPI
+  end
+
+  subgraph SVC["GOLDEN HOUR: one FastAPI process"]
+    direction TB
+
+    subgraph S1["1. Event intake"]
+      EVT["POST /events<br/>check key, mask phones"]
+      INBOX["Inbox worker<br/>skips duplicates, retries 3 times"]
+      CATCH["Catch-up<br/>finds missed events"]
+    end
+
+    subgraph S2["2. Understand the message"]
+      READ["Read message<br/>intent, amount, ids"]
+      PDF["Read PDF<br/>scan or photo"]
+      CHECK["Check the model's answer<br/>every id must be in the source"]
+    end
+
+    subgraph S3["3. Group into cases"]
+      GROUP["Same payment: same case<br/>Same suspect: linked cases"]
+    end
+
+    subgraph S4["4. Investigate and decide"]
+      FIND["Find the payment"]
+      TRACE["Follow the money<br/>account by account"]
+      SCORE["Scorecard<br/>for and against, with reasons"]
+      BAND{"How sure?"}
+    end
+
+    subgraph S5["5. Find the bank's rule"]
+      RULE["Rulebook<br/>City Notice 1"]
+      NEED["What is missing?<br/>statement, GD copy, approval"]
+    end
+
+    subgraph S6["6. Act safely"]
+      OUTBOX["Outbox worker<br/>same key on every retry"]
+      UNKNOWN["No answer?<br/>ask the bank first"]
+    end
+
+    subgraph S7["7. Close and explain"]
+      CLOSE["Outcome, message to caller,<br/>report to bank"]
+      RECORD["Case record<br/>steps, reasons, doubts, LLM cost"]
+    end
+
+    subgraph S8["8. Portal API"]
+      AUTH["Sign-in, sessions"]
+      VIS["Who may see what<br/>masks other banks' data"]
+    end
+  end
+
+  LLM["Language models<br/>Gemini, then fallback, then fixed rules"]
+  LIB["Bank document library<br/>97 documents, read once"]
+  DB[("Postgres<br/>the only memory")]
+  ADMIN["Admin panel"]
+  PORTAL["Bank portal"]
+
+  CUST -- "message" --> EVT
+  BANKS -- "results, rule changes" --> EVT
+  EVT --> INBOX
+  CATCH --> INBOX
+  INBOX --> READ
+  READ <--> LLM
+  PDF <--> LLM
+  READ --> CHECK
+  PDF --> CHECK
+  CHECK --> GROUP
+  CHECK -- "question or thanks" --> CLOSE
+  GROUP --> FIND --> TRACE --> SCORE --> BAND
+  TRACE <-- "look-ups" --> CAPI
+  BAND -- "high or middle" --> RULE
+  BAND -- "low: not a theft" --> CLOSE
+  LIB --> RULE
+  RULE --> NEED
+  NEED -- "ready" --> OUTBOX
+  NEED -- "ask the caller" --> OUTBOX
+  OUTBOX --> CAPI
+  OUTBOX --> UNKNOWN --> OUTBOX
+  OUTBOX -- "all done" --> CLOSE
+  CLOSE --> CAPI
+  CLOSE --> RECORD
+  EVT --> DB
+  RECORD --> DB
+  OUTBOX --> DB
+  DB --> VIS
+  AUTH --> VIS
+  VIS --> ADMIN
+  VIS --> PORTAL
+  PORTAL -- "notices, corrections" --> DB
+
+  classDef city fill:#1f2a44,stroke:#1f2a44,color:#ffffff
+  classDef ai fill:#fde9c8,stroke:#b7791f,color:#3b2a06
+  classDef code fill:#e3edf7,stroke:#3b6ea5,color:#10263d
+  classDef store fill:#e2f1e7,stroke:#2f7d4f,color:#0f2e1c
+  classDef ui fill:#f1e6f4,stroke:#7a4b8a,color:#2f1738
+  class CUST,BANKS,CAPI city
+  class READ,PDF,LLM ai
+  class EVT,INBOX,CATCH,CHECK,GROUP,FIND,TRACE,SCORE,BAND,RULE,NEED,OUTBOX,UNKNOWN,CLOSE,AUTH,VIS code
+  class DB,LIB,RECORD store
+  class ADMIN,PORTAL ui

@@ -1,0 +1,23 @@
+flowchart TB
+  A["Theft report"] --> B{"Which payment?"}
+  B -- "named, or only one fits" --> C["Take it, and look for other payments<br/>of the same theft within minutes"]
+  B -- "unclear" --> ASK["Ask for the transaction id"] --> B
+  C --> D["Follow the money, hop by hop"]
+  D --> E["Score each account"]
+  E --> F["Speaks for theft<br/>first payment ever, unusual amount,<br/>passed on within the hour,<br/>several new payers, other victims"]
+  E --> G["Speaks against theft<br/>paid before, honest shop,<br/>genuine agent, regular payment"]
+  F --> S["Points add up, each with a reason"]
+  G --> S
+  S --> H{"Band"}
+  H -- "HIGH" --> I["Freeze the stolen amount only"]
+  H -- "MIDDLE: not sure" --> J["Freeze now, because it can be undone,<br/>ask how it happened, check again"]
+  H -- "LOW" --> K["No freeze. Explain why"]
+  J --> L{"New evidence"}
+  L -- "supports theft" --> I
+  L -- "speaks against it" --> M["Lift our own freeze"]
+  I --> N["Watch the account.<br/>If money moves on, follow it"] --> D
+
+  classDef yes fill:#fbe3e0,stroke:#b23b2e,color:#3d100b
+  classDef no fill:#e2f1e7,stroke:#2f7d4f,color:#0f2e1c
+  class F,I,J yes
+  class G,K,M no

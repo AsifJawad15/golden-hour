@@ -43,7 +43,7 @@ from app.domain.rulebook import (
     plan_freeze,
     plan_release,
 )
-from app.infrastructure.db.tables import FreezeRecord
+from app.infrastructure.db.tables import FreezeRecord, OutboxAction
 
 LOOK_AGAIN = timedelta(minutes=2)
 # Stay open a while after everything is frozen: a bank can change its rule and put the
@@ -51,15 +51,19 @@ LOOK_AGAIN = timedelta(minutes=2)
 LINGER = timedelta(minutes=15)
 CLOSE_BEFORE_END = timedelta(minutes=3)
 RENEW_BEFORE_EXPIRY = timedelta(minutes=10)
+SHORTEST_WATCH, LONGEST_WATCH = 5, 30  # city minutes, the limits of WATCH_ACCOUNT
 TOO_SMALL = 500  # Taka. Freezing less harms more than it saves
 MAX_REFUSALS = 4
 
 
 class TheftCase:
+    """Runs a theft report from the first message to the closed case."""
+
     def __init__(self, desk: CaseDesk) -> None:
         self.desk = desk
 
     async def look(self, file: CaseFile) -> None:
+        """Compare what the facts call for with what was already asked, and add what is missing."""
         if file.closed:
             return
         await digest(self.desk, file)
@@ -90,13 +94,16 @@ class TheftCase:
     # --- 1. Which payment? ----------------------------------------------------------
 
     async def _disputed(self, file: CaseFile) -> list[Transfer]:
+        """The stolen payments of this case, looked up at the bank."""
         if not file.state.disputed:
             await self._find_payment(file)
         found = [await file.records.transfer(ref) for ref in file.state.disputed]
         return [t for t in found if t is not None]
 
     async def _find_payment(self, file: CaseFile) -> None:
+        """Find the payment the caller means, or ask for the one thing that would settle it."""
         for message, claim in file.claims():
+            claim = self._with_answers(file, claim)
             named = message.transfer_ref or next(iter(claim.transfer_refs), None)
             named = named or next(iter(file.state.file_refs), None)
             histories = {
@@ -116,7 +123,22 @@ class TheftCase:
             if pick.ask:
                 await ask(file, pick.ask, pick.why, message.city_message_id)
 
+    @staticmethod
+    def _with_answers(file: CaseFile, claim: Claim) -> Claim:
+        """Add the amounts and people that the caller told us when we asked."""
+        for row in file.evidence:
+            if row.facts.get("claim") and row.info != CallerInfo.HOW_IT_HAPPENED:
+                told = claim_from_json(row.facts["claim"])
+                claim = replace(
+                    claim,
+                    amounts=tuple(dict.fromkeys([*claim.amounts, *told.amounts])),
+                    recipient=claim.recipient or told.recipient,
+                    claimed_time=claim.claimed_time or told.claimed_time,
+                )
+        return claim
+
     async def _take_payment(self, file: CaseFile, claim: Claim, ref: str, why: str) -> None:
+        """Settle on a payment, and look for others that belong to the same theft."""
         transfer = await file.records.transfer(ref)
         if transfer is None:
             return
@@ -174,6 +196,7 @@ class TheftCase:
     # --- 2. Is it a theft, and where is the money? -----------------------------------
 
     async def _investigate(self, file: CaseFile, disputed: list[Transfer]) -> Picture:
+        """Check the report, follow the money, and pay for a model's opinion only when in doubt."""
         payer = await file.records.account(disputed[0].from_account)
         history = await file.records.history(disputed[0].from_account)
         claim = self._full_claim(file)
@@ -192,6 +215,13 @@ class TheftCase:
         picture = await investigate(file, self.desk.library, disputed, check)
         if self._needs_opinion(file, picture):
             await self._judge_story(file, picture)
+            check = check_report(
+                self._reporter(file, disputed[0]),
+                self._full_claim(file),
+                disputed[0],
+                payer,
+                history,
+            )
             picture = await investigate(file, self.desk.library, disputed, check)
         for account_id, account in picture.accounts.items():
             file.state.noted[f"bank:{account_id}"] = account.bank
@@ -213,19 +243,33 @@ class TheftCase:
             if row.info != CallerInfo.HOW_IT_HAPPENED or not told:
                 continue
             answer = claim_from_json(told)
-            if answer.intent == Intent.COMMERCIAL_DISPUTE or answer.story == StoryType.NOT_THEFT:
-                claim = replace(claim, intent=answer.intent, story=answer.story)
-            elif claim.story == StoryType.UNKNOWN:
+            if claim.story == StoryType.UNKNOWN:
                 claim = replace(claim, story=answer.story)
+        if file.state.story_type == StoryType.NOT_THEFT:
+            claim = replace(claim, intent=Intent.COMMERCIAL_DISPUTE, story=StoryType.NOT_THEFT)
         return claim
+
+    @staticmethod
+    def _answer_disagrees(file: CaseFile) -> bool:
+        """The later answer sounds like a quarrel, though the first message reported a theft."""
+        for row in file.evidence:
+            if row.info == CallerInfo.HOW_IT_HAPPENED and row.facts.get("claim"):
+                answer = claim_from_json(row.facts["claim"])
+                if answer.intent == Intent.COMMERCIAL_DISPUTE:
+                    return True
+                if answer.story == StoryType.NOT_THEFT:
+                    return True
+        return False
 
     def _needs_opinion(self, file: CaseFile, picture: Picture) -> bool:
         """Pay for the model's opinion only when the records alone leave us in the middle."""
         has_statement = any(e.info == CallerInfo.HOW_IT_HAPPENED for e in file.evidence)
         in_doubt = any(a.band == Band.MIDDLE for a in picture.assessments.values())
-        return has_statement and in_doubt and not file.state.story_judged
+        doubtful = in_doubt or self._answer_disagrees(file)
+        return has_statement and doubtful and not file.state.story_judged
 
     async def _judge_story(self, file: CaseFile, picture: Picture) -> None:
+        """Let the model compare the caller's story with the records. Done once per case."""
         said = [m.text for m in file.messages]
         said += [e.text for e in file.evidence if e.kind == EvidenceKind.STATEMENT and e.text]
         shown = [r.text for r in picture.check.reasons]
@@ -235,6 +279,8 @@ class TheftCase:
         )
         file.state.story_judged = True
         file.state.story_points, file.state.story_why = opinion.points, opinion.why
+        if opinion.points < 0:
+            file.state.story_type = opinion.story
         file.note(
             "ASSESSMENT",
             "Compared the caller's story with the records",
@@ -245,6 +291,7 @@ class TheftCase:
         )
 
     async def _reject(self, file: CaseFile, picture: Picture) -> None:
+        """The records speak against a theft: undo any freeze, then close."""
         if file.holding():  # we froze before we knew better: undo it first
             await self._lift_mistakes(file, picture)
             if file.live("RELEASE_FREEZE") and not self._must_close(file):
@@ -267,21 +314,33 @@ class TheftCase:
     # --- 3. Act ------------------------------------------------------------------------
 
     async def _watch(self, file: CaseFile, picture: Picture, account_id: str) -> None:
+        """Ask the bank to tell us about every transfer on this account."""
         account = picture.accounts[account_id]
         if not account.connected or file.run.ends_at is None:
             return  # only connected banks can tell us; the others we look up again ourselves
-        minutes = int((file.run.ends_at - file.now).total_seconds() // 60)
-        if minutes > 1:
+        earlier = file.actions_of("WATCH_ACCOUNT", account_id=account_id)
+        if earlier and not self._watch_is_over(file, earlier[-1]):
+            return
+        left = int((file.run.ends_at - file.now).total_seconds() // 60)
+        if left >= SHORTEST_WATCH:
             await file.act(
                 "WATCH_ACCOUNT",
-                {"account_id": account_id, "minutes": minutes},
-                key=f"watch:{account_id}",
+                {"account_id": account_id, "minutes": min(left, LONGEST_WATCH)},
+                key=f"watch:{account_id}:{len(earlier)}",
                 title=f"Asked to hear about every transfer on {account_id}",
                 reason="If the money moves on, we must follow it at once.",
                 bank=account.bank,
             )
 
+    @staticmethod
+    def _watch_is_over(file: CaseFile, watch: OutboxAction) -> bool:
+        """A watch ends by itself after its minutes. Then we need a new one."""
+        if watch.status != "DONE":
+            return False
+        return file.now >= datetime.fromisoformat((watch.result or {})["ends_at"])
+
     async def _freeze(self, file: CaseFile, picture: Picture, account_id: str) -> None:
+        """Freeze the stolen money in one account, the way its bank allows it."""
         if file.live("REQUEST_FREEZE", account_id=account_id) or file.live(
             "ESCALATE", account_id=account_id
         ):
@@ -361,6 +420,7 @@ class TheftCase:
 
     @staticmethod
     def _why_freeze(seen: Assessment) -> str:
+        """The reason for a freeze in one sentence, honest about how sure we are."""
         if seen.band == Band.HIGH:
             return f"Strong evidence (score {seen.score}) that this money is stolen."
         return (
@@ -380,6 +440,7 @@ class TheftCase:
         return max(needed, 0)
 
     def _gave_up(self, file: CaseFile, account_id: str) -> bool:
+        """True when the bank refused too often, or for a reason that won't change."""
         refusals = [
             a.result["reason"]
             for a in file.actions_of("REQUEST_FREEZE", account_id=account_id)
@@ -394,6 +455,7 @@ class TheftCase:
         return [e for e in file.evidence_items() if e.account_id in (None, account_id)]
 
     async def _ask_for_bank(self, file: CaseFile, info: CallerInfo, bank: str) -> None:
+        """Ask the caller for something a bank's rule needs."""
         if info == CallerInfo.HOW_IT_HAPPENED:
             await ask_for_statement(file, f"{bank} needs the caller's statement.")
         else:
@@ -509,9 +571,11 @@ class TheftCase:
     # --- 5. Close --------------------------------------------------------------------
 
     def _must_close(self, file: CaseFile) -> bool:
+        """True in the last three city minutes, when the case can't wait any longer."""
         return bool(file.run.ends_at and file.now >= file.run.ends_at - CLOSE_BEFORE_END)
 
     async def _close_when_done(self, file: CaseFile, picture: Picture) -> None:
+        """Close when nothing is left to do, or when the night ends, with an honest outcome."""
         permanent = sum(
             f.amount for f in file.holding() if f.kind == "PERMANENT" and f.status == "ACTIVE"
         )
@@ -554,6 +618,7 @@ class TheftCase:
 
     @staticmethod
     def _why_closed(picture: Picture, permanent: int, done: bool) -> str:
+        """Why we closed now, in one sentence with the amounts."""
         cash = sum(h.stolen_amount for h in picture.trace.hops if h.transfer.to_account == CASH)
         parts = [f"{taka(permanent)} of {taka(picture.stolen)} is frozen for good"]
         if cash:

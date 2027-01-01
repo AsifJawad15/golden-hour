@@ -1,0 +1,11 @@
+flowchart LR
+  DEV["Our laptop<br/>Test Runner in Docker"] -- "git push" --> GH["GitHub monorepo"]
+  GH --> RW
+  subgraph RW["Railway"]
+    APP["One container<br/>FastAPI + React build<br/>restarts by itself"]
+    PG[("Postgres<br/>survives restarts")]
+    APP <--> PG
+  end
+  EVAL["Byte City Evaluator"] <-- "events and API calls" --> APP
+  JUDGE["Judges and officers"] -- "HTTPS" --> APP
+  APP --> GEM["Gemini API"]

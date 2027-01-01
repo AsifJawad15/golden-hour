@@ -18,6 +18,7 @@ STATEMENT_QUESTIONS = (
 
 
 async def ask(file: CaseFile, info: CallerInfo, why: str, message_id: str | None = None) -> bool:
+    """Ask one question, once per caller. False when it was asked before or time is short."""
     if file.run.ends_at and file.now + ASK_TAKES > file.run.ends_at:
         return False
     target = message_id or file.messages[0].city_message_id

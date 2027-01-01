@@ -41,10 +41,13 @@ CLOSE_BEFORE_END = timedelta(minutes=3)
 
 
 class ReleaseCase:
+    """Decides whether frozen money goes back to its owner."""
+
     def __init__(self, desk: CaseDesk) -> None:
         self.desk = desk
 
     async def look(self, file: CaseFile) -> None:
+        """Work out what the release still needs, then lift the freeze or refuse."""
         if file.closed:
             return
         await digest(self.desk, file)
@@ -91,6 +94,7 @@ class ReleaseCase:
 
     @staticmethod
     def _freeze(account: Account | None, freeze_id: str | None) -> Freeze | None:
+        """The freeze in question, if it still holds money."""
         holding = (FreezeStatus.ACTIVE, FreezeStatus.STARTING, FreezeStatus.UNDER_REVIEW)
         for freeze in account.freezes if account else ():
             if freeze.freeze_id == freeze_id and freeze.status in holding:
@@ -99,6 +103,7 @@ class ReleaseCase:
 
     @staticmethod
     def _statement(file: CaseFile) -> Claim | None:
+        """What the owner told us about where the money came from, if they answered."""
         for row in file.evidence:
             if row.info == CallerInfo.SOURCE_OF_MONEY and row.facts.get("claim"):
                 return claim_from_json(row.facts["claim"])
@@ -131,6 +136,7 @@ class ReleaseCase:
         return seen, reported
 
     def _must_close(self, file: CaseFile) -> bool:
+        """True in the last three city minutes, when a decision can't wait any longer."""
         return bool(file.run.ends_at and file.now >= file.run.ends_at - CLOSE_BEFORE_END)
 
     # --- Decisions ----------------------------------------------------------------------
@@ -138,6 +144,7 @@ class ReleaseCase:
     def _record(
         self, file: CaseFile, account: Account, freeze: Freeze, seen: ReleaseAssessment
     ) -> None:
+        """Note our judgement and its reasons, when it changed."""
         file.case.score, file.case.unsure = seen.score, list(seen.unsure)
         file.case.frozen_amount = freeze.amount
         if not file.state.is_news("release", f"{seen.verdict}:{seen.score}"):
@@ -160,6 +167,7 @@ class ReleaseCase:
     async def _lift(
         self, file: CaseFile, account: Account, freeze: Freeze, seen: ReleaseAssessment
     ) -> None:
+        """Ask the bank to lift the freeze, with the evidence its rule wants."""
         tries = file.actions_of("RELEASE_FREEZE", freeze_id=freeze.freeze_id)
         if any(a.status in ("QUEUED", "STARTED", "UNKNOWN") for a in tries):
             return
@@ -187,6 +195,7 @@ class ReleaseCase:
         )
 
     async def _released(self, file: CaseFile, account: Account | None) -> None:
+        """The bank lifted the freeze: close the case and tell the owner."""
         amount = file.case.frozen_amount
         await closing.close(
             self.desk,
@@ -200,6 +209,7 @@ class ReleaseCase:
         )
 
     async def _refuse(self, file: CaseFile, freeze: Freeze, seen: ReleaseAssessment) -> None:
+        """The freeze stays: close the case and say what would help."""
         against = " ".join(f"{r.text.rstrip('.')}." for r in seen.reasons if r.points < 0)
         await closing.close(
             self.desk,
@@ -214,6 +224,7 @@ class ReleaseCase:
         )
 
     async def _already_gone(self, file: CaseFile) -> None:
+        """The freeze had ended before we could judge it."""
         await closing.close(
             self.desk,
             file,

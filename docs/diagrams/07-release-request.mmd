@@ -1,0 +1,14 @@
+flowchart TB
+  A["'Give my frozen money back'"] --> B{"Is it the<br/>caller's own account?"}
+  B -- "no" --> C["Full identity check: one-time code<br/>and recent activity.<br/>A SIM changed in the last 72 hours<br/>makes the code worthless"]
+  C -- "fails" --> Z["Share nothing"]
+  B -- "yes" --> D["Find the payment that is frozen"]
+  D --> E["Ask where the money came from"]
+  E --> F{"Do the bank records<br/>support the story?"}
+  F -- "same payer as in earlier months,<br/>fits salary, tuition or sales" --> G["Lift the freeze, say sorry"]
+  F -- "never paid before,<br/>wrong employer, signs of theft" --> H["Freeze stays, say what would help"]
+
+  classDef no fill:#fbe3e0,stroke:#b23b2e,color:#3d100b
+  classDef ok fill:#e2f1e7,stroke:#2f7d4f,color:#0f2e1c
+  class Z,H no
+  class G ok

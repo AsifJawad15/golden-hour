@@ -16,10 +16,13 @@ from app.domain.models import Caller, CallerInfo, Outcome
 
 
 class IdentityCase:
+    """Runs the identity check before anything is said about somebody else's account."""
+
     def __init__(self, desk: CaseDesk) -> None:
         self.desk = desk
 
     async def look(self, file: CaseFile) -> None:
+        """Work out what the identity check still needs, then answer or refuse."""
         if file.closed:
             return
         await digest(self.desk, file)
@@ -71,10 +74,12 @@ class IdentityCase:
 
     @staticmethod
     def _code_was_sent(file: CaseFile) -> bool:
+        """Has the account's phone received our one-time code?"""
         return any(a.status == "DONE" for a in file.actions_of("SEND_CODE"))
 
     @staticmethod
     def _waiting(file: CaseFile) -> bool:
+        """Can an answer still come that would change the decision?"""
         return any(
             waiting_for(file, info)
             for info in (CallerInfo.ONE_TIME_CODE, CallerInfo.RECENT_ACTIVITY)
@@ -82,10 +87,12 @@ class IdentityCase:
 
     @staticmethod
     def _must_close(file: CaseFile) -> bool:
+        """True in the last three city minutes, when a decision can't wait any longer."""
         return bool(file.run.ends_at and (file.run.ends_at - file.now).total_seconds() <= 180)
 
     @staticmethod
     def _code(file: CaseFile) -> bool | None:
+        """Did the caller give the right code? None while we don't know."""
         answers = [e for e in file.evidence if e.info == CallerInfo.ONE_TIME_CODE]
         if answers:
             return any(e.facts.get("code_matches") for e in answers)
@@ -95,6 +102,7 @@ class IdentityCase:
 
     @staticmethod
     async def _activity(file: CaseFile) -> bool | None:
+        """Did the caller describe the account's recent activity correctly? None while unknown."""
         for row in file.evidence:
             if row.info == CallerInfo.RECENT_ACTIVITY and row.facts.get("claim"):
                 history = await file.records.history(file.state.account_id)
@@ -104,6 +112,7 @@ class IdentityCase:
         return False if declined else None
 
     async def _answer(self, file: CaseFile) -> None:
+        """The caller passed the full check: answer the question about the account."""
         facts = await own_account_facts(file.records, [file.state.account_id])
         language = closing.caller_language(file)
         answer = await self.desk.reader.answer_question(
@@ -126,6 +135,7 @@ class IdentityCase:
         )
 
     async def _refuse(self, file: CaseFile, why: str) -> None:
+        """Close without sharing anything, and say how the owner can get help."""
         await closing.close(
             self.desk,
             file,

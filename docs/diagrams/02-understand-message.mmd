@@ -1,0 +1,17 @@
+flowchart LR
+  MSG["Message in any script"] --> MODEL["Model reads it<br/>fixed answer form, no tools"]
+  FILE["PDF: scan or photo"] --> MODEL
+  MODEL --> SAFE{"Code checks:<br/>is every id and amount<br/>really in the source?"}
+  SAFE -- "yes" --> KIND{"What does the<br/>caller want?"}
+  SAFE -- "no" --> DROP["Drop it and note a warning"] --> KIND
+  MODEL -. "model down or limited" .-> NEXT["Next model"] -.-> FIXED["Fixed rules<br/>lower certainty"] --> KIND
+  KIND -- "stolen money, or a quarrel" --> T["Theft workflow"]
+  KIND -- "wants frozen money back" --> R["Release workflow"]
+  KIND -- "asks about someone else's account" --> I["Identity check"]
+  KIND -- "question" --> Q["Answer from documents<br/>and today's notices"]
+  KIND -- "thanks or spam" --> P["Polite fixed reply"]
+
+  classDef ai fill:#fde9c8,stroke:#b7791f,color:#3b2a06
+  classDef code fill:#e3edf7,stroke:#3b6ea5,color:#10263d
+  class MODEL,NEXT ai
+  class SAFE,DROP,KIND,FIXED,T,R,I,Q,P code

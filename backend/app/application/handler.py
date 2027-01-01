@@ -28,6 +28,8 @@ LOOKS_AT_ONCE = 4
 
 
 class EventHandler:
+    """Sends each event to the case it concerns and lets that case look again."""
+
     def __init__(self, desk: CaseDesk) -> None:
         self.desk = desk
         self.intake = Intake(desk)
@@ -40,6 +42,7 @@ class EventHandler:
         self._looks = asyncio.Semaphore(LOOKS_AT_ONCE)
 
     async def handle(self, run: Run, event: InboxEvent) -> None:
+        """Take one event from the inbox. Called again after a failure, so it must be repeatable."""
         payload = event.payload
         match event.kind:
             case "MESSAGE":
@@ -78,6 +81,7 @@ class EventHandler:
     # --- Looking ------------------------------------------------------------------------
 
     async def _look(self, run: Run, case_id: uuid.UUID | None) -> None:
+        """Let one case look at its facts. Waiting looks at the same case are merged into one."""
         if case_id is None or case_id in self._queued:
             return  # a look that hasn't started yet will see the newest facts anyway
         self._queued.add(case_id)
@@ -90,6 +94,7 @@ class EventHandler:
             self._queued.discard(case_id)
 
     async def _look_many(self, run: Run, case_ids: list[uuid.UUID]) -> None:
+        """Look at several cases side by side. One that fails doesn't stop the others."""
         results = await asyncio.gather(
             *(self._look(run, case_id) for case_id in case_ids), return_exceptions=True
         )
@@ -98,6 +103,7 @@ class EventHandler:
                 log.error("look failed", extra={"case": str(case_id)}, exc_info=result)
 
     async def _look_at_all(self, run: Run) -> None:
+        """Look at every open case of the run, for news that may concern any of them."""
         async with self.desk.db.transaction() as session:
             open_cases = list(
                 await session.scalars(
@@ -109,6 +115,7 @@ class EventHandler:
     # --- Finding the case an event is about -------------------------------------------------
 
     async def _case_of_action(self, run: Run, city_action_id: str) -> uuid.UUID | None:
+        """Which case started this action?"""
         async with self.desk.db.transaction() as session:
             return await session.scalar(
                 select(OutboxAction.case_id).where(
@@ -117,6 +124,7 @@ class EventHandler:
             )
 
     async def _caller_update(self, run: Run, payload: dict[str, Any]) -> None:
+        """A caller sent something later than we asked for it. Store it and look again."""
         async with self.desk.db.transaction() as session:
             case_id = await session.scalar(
                 select(Message.case_id).where(
@@ -131,6 +139,7 @@ class EventHandler:
         await self._look(run, case_id)
 
     async def _freeze_lapsed(self, run: Run, payload: dict[str, Any]) -> None:
+        """A temporary freeze ended because nobody confirmed it. Record that and look again."""
         async with self.desk.db.transaction() as session:
             freeze = await session.get(FreezeRecord, (run.id, payload["freeze_id"]))
             if freeze is None:
@@ -152,5 +161,6 @@ class EventHandler:
 
 
 def _is_due(state: dict[str, Any], now: datetime) -> bool:
+    """Is it time for this case's regular look?"""
     at = (state or {}).get("next_check_at")
     return at is None or now >= datetime.fromisoformat(at)

@@ -1,0 +1,9 @@
+flowchart LR
+  U["Officer signs in"] --> S{"Session valid?<br/>checked on every request"}
+  S -- "pending or suspended" --> X["Nothing but a waiting page"]
+  S -- "active" --> C{"Does the case<br/>concern this bank?"}
+  C -- "no" --> N["404, as if it did not exist"]
+  C -- "yes" --> V["Own accounts, own customers,<br/>every step and reason"]
+  C -- "yes" --> M["Other bank's side: amount, time<br/>and bank, account masked,<br/>no names, no message text"]
+  A["Admin"] --> AA["All banks, failures and LLM cost,<br/>customer names hidden"]
+  NB["A suspended bank"] -. "the AI still handles its cases" .-> AI["Case workflow"]

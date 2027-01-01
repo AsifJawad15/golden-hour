@@ -13,6 +13,8 @@ from app.domain.models import CASH, Account, AccountTransfer, Transfer
 
 
 class BankRecords:
+    """Look-ups of one run with a memory. All bank facts reach the workflow through here."""
+
     def __init__(self, city: City, city_run_id: str) -> None:
         self._city = city
         self._run = city_run_id
@@ -30,6 +32,7 @@ class BankRecords:
         return self._transfers[ref]
 
     async def account(self, account_id: str, fresh: bool = False) -> Account | None:
+        """An account as its bank shows it. `fresh` asks the bank again for balance and freezes."""
         if fresh or account_id not in self._accounts:
             found = await self._city.account(self._run, account_id)
             if found is None:

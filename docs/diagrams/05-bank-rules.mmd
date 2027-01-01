@@ -1,0 +1,21 @@
+flowchart TB
+  D["Bank documents<br/>text and PDF, English and Bangla"] --> X["Model turns each into a structured rule, once"]
+  X --> Q{"Is every quote<br/>word for word<br/>in the document?"}
+  Q -- "no" --> N["Not used"]
+  Q -- "yes" --> R["Rule library"]
+  R --> F1{"Issued by one of the five banks<br/>or the City Banking Office?"}
+  F1 -- "no: an invented authority" --> OUT["Set aside, with the reason"]
+  F1 -- "yes" --> F2{"In force today,<br/>not replaced or withdrawn?"}
+  F2 -- "no" --> OUT
+  F2 -- "yes" --> F3["Circular beats manual,<br/>the later date wins"]
+  F3 --> P["Plan the request"]
+  P --> P1["BCB: one request per account,<br/>approval above 100,000"]
+  P --> P2["DOEL: at most 50,000 in one request"]
+  P --> P3["NEON: police report above 25,000,<br/>else a 30-minute temporary freeze"]
+  P --> P4["OHB: account check,<br/>NIGHT channel from 23:30 to 06:00"]
+  P --> P5["SKY: trace and statement,<br/>shows only basic facts"]
+  CH["RULE_CHANGE during a run"] --> R
+  CH --> RE["Freezes under review:<br/>confirm again under the new rule"]
+
+  classDef ai fill:#fde9c8,stroke:#b7791f,color:#3b2a06
+  class X ai

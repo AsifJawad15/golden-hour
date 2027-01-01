@@ -15,6 +15,7 @@ from app.infrastructure.db.tables import Case, FreezeRecord, Run
 
 
 async def take_in_rule_change(desk: CaseDesk, run: Run, event: dict[str, Any]) -> None:
+    """Read the new document, mark the freezes under review and note it in their cases."""
     document = dict(event["document"])
     attachment = document.get("attachment")
     if attachment and not document.get("body"):

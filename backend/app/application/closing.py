@@ -1,15 +1,23 @@
 """Close a case: an outcome, a message to the caller and a report to the bank."""
 
+import logging
+
+from sqlalchemy import func, select
+
 from app.application.case_desk import CaseDesk, CaseFile
 from app.application.investigation import Picture
 from app.application.ports import CityError
 from app.application.wording import OUTCOME_WORDS, taka, to_caller
 from app.domain.models import CASH, Band, Language, Outcome
+from app.infrastructure.db.tables import LlmCall
+
+log = logging.getLogger(__name__)
 
 ALREADY_OVER = ("CASE_CLOSED", "RUN_FINISHED")
 
 
 def caller_language(file: CaseFile) -> Language:
+    """The language and script to answer in: that of the first message."""
     claims = file.claims()
     return claims[0][1].language if claims else Language.ENGLISH
 
@@ -24,6 +32,7 @@ async def close(
     why: str,
     unsure: list[str] | None = None,
 ) -> None:
+    """Close the case in the city and in our records, and log what it cost."""
     evidence = list(dict.fromkeys(e.evidence_id for e in file.evidence))
     try:
         await desk.city.close_case(
@@ -49,6 +58,7 @@ async def close(
     case.frozen_amount = sum(f.amount for f in file.holding())
     if unsure is not None:
         case.unsure = unsure
+    calls, cost = await llm_cost(file)
     file.note(
         "CLOSE",
         f"Closed: {OUTCOME_WORDS[outcome]}",
@@ -56,11 +66,34 @@ async def close(
         result=report,
         evidence=evidence,
         unsure=list(case.unsure),
-        data={"outcome": outcome},
+        data={"outcome": outcome, "llm_calls": calls, "llm_cost_usd": cost},
+    )
+    log.info(
+        "case closed",
+        extra={
+            "run": file.run.city_run_id,
+            "case": case.city_case_id,
+            "outcome": str(outcome),
+            "llm_calls": calls,
+            "cost_usd": cost,
+        },
     )
 
 
+async def llm_cost(file: CaseFile) -> tuple[int, str]:
+    """How many model calls this case needed, and their estimated cost in US dollars."""
+    calls, cost = (
+        await file.session.execute(
+            select(func.count(), func.coalesce(func.sum(LlmCall.cost_usd), 0)).where(
+                LlmCall.case_id == file.case.id
+            )
+        )
+    ).one()
+    return calls, f"{cost:.6f}"
+
+
 def theft_outcome(picture: Picture, secured: int) -> Outcome:
+    """RECOVERED, PARTIAL or LOST, by how much is frozen for good."""
     if secured >= picture.stolen:
         return Outcome.RECOVERED
     return Outcome.PARTIAL if secured > 0 else Outcome.LOST

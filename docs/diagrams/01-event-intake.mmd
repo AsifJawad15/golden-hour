@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  participant C as Byte City
+  participant E as POST /events
+  participant DB as Postgres inbox
+  participant W as Inbox worker
+  participant H as Case workflow
+
+  C->>E: event (run id, number n)
+  E->>E: check the key, mask phone numbers
+  E->>DB: store it
+  alt same number, same content
+    DB-->>E: already there, ignore
+  else same number, different content
+    DB-->>E: the city reused the name R-1: start a new run of our own
+  else new
+    DB-->>E: stored
+    E->>W: wake up
+  end
+  E-->>C: 200 at once (the city waits only 5 seconds)
+  W->>H: handle the event
+  alt it fails
+    W->>W: try again, at most 3 times, then mark FAILED for the admin
+  else it works
+    W->>DB: mark DONE
+  end
+  Note over W,DB: After a restart: unfinished events run again,<br/>missed events are fetched from the city's inbox.

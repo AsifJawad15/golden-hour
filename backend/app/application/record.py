@@ -19,6 +19,7 @@ BAND_WORDS = {
 
 
 async def record_picture(file: CaseFile, picture: Picture) -> None:
+    """Write the whole result of an investigation into the case record."""
     await _hops(file, picture)
     await _accounts(file, picture)
     await _trace_step(file, picture)
@@ -26,6 +27,7 @@ async def record_picture(file: CaseFile, picture: Picture) -> None:
 
 
 async def _hops(file: CaseFile, picture: Picture) -> None:
+    """Store the money trail for the money map, replacing the earlier version."""
     await file.session.execute(delete(MoneyHop).where(MoneyHop.case_id == file.case.id))
     for hop in picture.trace.hops:
         t = hop.transfer
@@ -48,6 +50,7 @@ async def _hops(file: CaseFile, picture: Picture) -> None:
 
 
 async def _accounts(file: CaseFile, picture: Picture) -> None:
+    """Store our judgement of every account, and note a step when it changed."""
     victim = picture.disputed[0]
     rows = [(victim.from_account, victim.from_bank, "VICTIM", None)]
     for account_id, seen in picture.assessments.items():
@@ -89,6 +92,7 @@ async def _accounts(file: CaseFile, picture: Picture) -> None:
 
 
 async def _trace_step(file: CaseFile, picture: Picture) -> None:
+    """Note where the money is now, in one sentence, when that changed."""
     trace = picture.trace
     resting = {a: n for a, n in trace.resting.items() if n > 0}
     signature = f"{len(trace.hops)}:{sorted(resting.items())}:{trace.cashed_out}"
@@ -111,6 +115,7 @@ async def _trace_step(file: CaseFile, picture: Picture) -> None:
 
 
 def _summary(file: CaseFile, picture: Picture) -> None:
+    """Update the numbers and the warning signs shown in the list of cases."""
     case = file.case
     case.stolen_amount = picture.stolen
     case.cashed_out_amount = picture.trace.cashed_out
@@ -135,7 +140,7 @@ def _summary(file: CaseFile, picture: Picture) -> None:
 
 def rule_sentence(rulebook: Rulebook, explanation: str) -> str:
     """The rule we used, and the documents we looked at and set aside."""
-    aside = "; ".join(f"{doc}: {why}" for doc, why in rulebook.set_aside)
+    aside = "; ".join(f"{doc}: {why.rstrip('.')}" for doc, why in rulebook.set_aside)
     return f"{explanation} Set aside: {aside}." if aside else explanation
 
 

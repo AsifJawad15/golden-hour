@@ -9,6 +9,7 @@ from app.domain.models import CallerInfo, Language, Outcome
 
 
 def taka(amount: int) -> str:
+    """An amount the way people write it: 85,000 Tk."""
     return f"{amount:,} Tk"
 
 
@@ -166,6 +167,7 @@ _CALLER: dict[str, dict[Language, str]] = {
 
 
 def to_caller(key: str, language: Language, *, stolen: int = 0, frozen: int = 0) -> str:
+    """A fixed message in the caller's own language and script, with checked amounts."""
     return _CALLER[key][language].format(
         stolen=taka(stolen), frozen=taka(frozen), missing=taka(max(stolen - frozen, 0))
     )
