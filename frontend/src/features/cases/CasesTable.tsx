@@ -27,7 +27,7 @@ export function CasesTable({ rows, label }: { rows: CaseRow[]; label: string }) 
           <Th right className="max-sm:hidden">
             Frozen
           </Th>
-          <Th className="hidden lg:table-cell">Banks</Th>
+          <Th className="hidden xl:table-cell">Banks</Th>
           <Th right className="hidden md:table-cell">
             Opened
           </Th>
@@ -74,7 +74,7 @@ export function CasesTable({ rows, label }: { rows: CaseRow[]; label: string }) 
           <Td right className={`max-sm:hidden ${row.frozen_amount > 0 ? 'font-medium text-blue' : 'text-muted'}`}>
             {taka(row.frozen_amount)}
           </Td>
-          <Td className="hidden min-w-44 text-sm lg:table-cell">{row.banks.map(bankName).join(', ')}</Td>
+          <Td className="hidden min-w-44 text-sm xl:table-cell">{row.banks.map(bankName).join(', ')}</Td>
           <Td right className="hidden md:table-cell">
             <CityTime iso={row.opened_at} withDay />
           </Td>

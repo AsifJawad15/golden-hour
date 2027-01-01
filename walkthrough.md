@@ -27,13 +27,14 @@ The city's API is in `captures/openapi.json` (also not in git; get it again from
 4. `docs/code-map.md`: which file answers which question.
 5. `docs/contracts.md`: interfaces between parts and the portal's HTTP API.
 
-## 3. Where we are (10:55 AM)
+## 3. Where we are (11:50 AM)
 
 | Part | State |
 |---|---|
-| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, about 750 tests |
-| Front end | Committed. Types, lint and build are clean. One agent is still polishing words |
-| Independent review | Done. All 15 findings fixed, each serious one has a story in `tests/integration/test_workflow.py` |
+| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, 749 tests |
+| Front end | Committed. Types, lint, build and 19 tests are clean |
+| Unseen cases | `python -m scripts.check_unseen`: 24 of 24 right with the live model |
+| Reviews | Our own (15 findings) and two audits in `debug report/` (never commit that folder). Fixed, each serious one has a story in `tests/integration/test_workflow.py`. Its probes: 26 of 26 pass |
 | Docs and diagrams | Written. Update them when behaviour changes |
 | Docker image | Being built and checked |
 | Railway deployment | **Not done.** Needs the team's account, see section 6 |
@@ -67,8 +68,7 @@ cd backend
 
 ## 5. What is left, in order
 
-1. **Live check after the review's fixes:** test-7 and test-8 once more. Cases with frozen money now
-   close in the last three minutes of the night, and callers hear at once that the money is safe.
+1. **Railway deployment** (section 6). Groq is now set up and answers; it is the third model.
 2. **Docker image:** run `golden-hour:check` against the local database and open the portal.
 3. **Deploy** (section 6), then the Evaluator's `CITY_URL` and `CITY_KEY`, then check that
    `GET /v1/documents` answers from the deployed service.
@@ -106,6 +106,16 @@ the restart drill, bank visibility or the case record.
 - **BCB takes one freeze request per account in a case,** so the amount must be right the first time.
 - **Anyone may report a theft from another account** (City Notice 2), but may not hear details.
 - **`FC-02` is not a rule.** Its issuer has no authority (City Notice 1).
+- **A model's opinion must not count twice.** At -10 points it once turned a theft into a quarrel,
+  which cost 40 points more and lifted the freeze.
+- **No decision may hang on one word of the model.** A tutor paid by a pupil's father was read as
+  SALARY in one night and as FAMILY in the next, and the second time his money stayed frozen. Now
+  his own words are compared with the memo, and months of payments outweigh a label.
+- **Half a police report proves nothing.** An amount without the transaction could be any payment.
+- **Never plan the next look past the closing time.** Looking every two minutes can step over a
+  window of one minute.
+- **Free Gemini keys allow short bursts only.** About 20 calls in a few seconds get a 429. The
+  service waits for its turn, so give tests and runs a minute between them.
 - **Use `127.0.0.1`, not `localhost`,** for the database on Windows. It is 2 seconds faster.
 - **Keys:** one was once pasted into `config.py`. It never reached git. Check staged changes for keys
   before every commit.

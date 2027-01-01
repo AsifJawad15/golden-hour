@@ -11,6 +11,10 @@ Find the code behind a question. Everything is searchable by the word in the fir
 | How is a message understood? | `infrastructure/llm/reader.py`, `prompts.py` | `read_message` |
 | What stops a caller from giving orders to the model? | `infrastructure/llm/prompts.py`, `checks.py` | `INSTRUCTION_IN_TEXT` |
 | How do you group messages into cases? | `application/intake.py`, `domain/grouping.py` | `place_report`, `_same_story` |
+| What if two reports share no name or id? | `application/intake.py`, `infrastructure/llm/reader.py` | `_same_matter` |
+| What about tricks you have no sign for? | `domain/behaviour.py`, `application/theft_case.py` | `describe_behaviour`, `_hear_the_caller` |
+| When is it a quarrel and not a theft? | `application/theft_case.py`, `domain/report_check.py` | `_may_be_a_quarrel`, `quarrel_confirmed` |
+| When does a police report count? | `application/results.py` | `_fits_records` |
 | How do you find the payment? | `domain/report_check.py` | `find_disputed_transfer` |
 | How do you follow the money? | `domain/tracing.py` | `trace_all` |
 | Why was this account suspected? | `domain/signals.py` | `POINTS`, `assess_account` |

@@ -62,6 +62,7 @@ POINTS = {
     "SOME_THEFT_SIGNS": -15,
     "STRONG_THEFT_SIGNS": -50,
 }
+REGULAR_MONTHS = 2  # a payer who paid in this many earlier months pays regularly
 REGULAR_INCOME = frozenset({"SALARY", "RENT"})  # these come from the same payer each month
 
 
@@ -106,8 +107,13 @@ def assess_release(
     theft_assessment: Assessment | None = None,
     victim_reported: Transfer | None = None,
     paper_fits: bool | None = None,
+    own_words: str = "",
 ) -> ReleaseAssessment:
     """Owning the account is not a reason to release. The records must support the story.
+
+    `statement` is what the model read, `own_words` what the caller really wrote. A tutor paid
+    by a pupil's father may be read as SALARY today and as FAMILY tomorrow. So the words are
+    compared with the memo as well, and one label never outvotes months of payments.
 
     `paper_fits` tells whether a paper from the caller agrees with the bank's record of this
     payment. It lets somebody prove a first sale, which no bank record could ever show.
@@ -126,13 +132,17 @@ def assess_release(
     trade = account.type == "BUSINESS" and _fits_trade(account, past, frozen_payment)
     reasons = [
         *_about_the_payer(earlier, frozen_payment, trade),
-        *_about_the_words(source, past, earlier, frozen_payment),
+        *_about_the_words(source, words(own_words), past, earlier, frozen_payment),
         *_about_theft(theft_assessment, victim_reported, frozen_payment),
         *_about_the_paper(paper_fits, frozen_payment),
     ]
     score = sum(r.points for r in reasons)
     verdict = ReleaseVerdict.RELEASE if score >= RELEASE_FROM else ReleaseVerdict.REFUSE
     unsure = _unsure(account, past, source, verdict, {r.code for r in reasons})
+    if _names_another_source(source, frozen_payment) and months_paid(earlier) >= REGULAR_MONTHS:
+        unsure += (
+            "The memo and the caller name the source differently. The regular payer counts.",
+        )
     return ReleaseAssessment(verdict, score, tuple(reasons), ref, unsure)
 
 
@@ -189,7 +199,7 @@ def _about_the_payer(
         text = "The account has steady trade of its own, and this payment fits its size."
         found.append(_reason("HONEST_TRADE", text, payment.ref))
     months = months_paid(earlier)
-    if months >= 2:
+    if months >= REGULAR_MONTHS:
         text = f"The same payer paid this account in {months} earlier months."
         found.append(_reason("REGULAR_PAYER", text, *refs))
     elif earlier:
@@ -203,8 +213,15 @@ def _about_the_payer(
     return found
 
 
+def _names_another_source(source: str, payment: AccountTransfer) -> bool:
+    """The memo names a source of money, and it is not the one the caller was read to mean."""
+    topic = memo_topic(payment.memo)
+    return bool(topic) and source in MEMO_TOPICS and not words(payment.memo) & MEMO_TOPICS[source]
+
+
 def _about_the_words(
     source: str,
+    told: frozenset[str],
     past: Sequence[AccountTransfer],
     earlier: Sequence[AccountTransfer],
     payment: AccountTransfer,
@@ -216,10 +233,10 @@ def _about_the_words(
         found.append(
             _reason("WORDS_MATCH_MEMO", "The memo fits what the caller says.", payment.ref)
         )
-    elif source == "OTHER" and topic and earlier:
+    elif topic and earlier and (source == "OTHER" or told & MEMO_TOPICS[topic]):
         text = "The memo names a source, and earlier payments of this payer support it."
         found.append(_reason("WORDS_MATCH_MEMO", text, payment.ref))
-    elif source in MEMO_TOPICS and topic:
+    elif _names_another_source(source, payment) and months_paid(earlier) < REGULAR_MONTHS:
         text = "The memo speaks of something other than what the caller says."
         found.append(_reason("MEMO_DISAGREES", text, payment.ref))
     if source in REGULAR_INCOME and not earlier:

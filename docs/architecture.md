@@ -35,8 +35,15 @@ flowchart LR
 ```
 
 Trust borders: everything from a caller (messages, files, payment notes) is a claim. Everything
-from a language model is checked by code. Only the city's look-ups count as facts, and only the
-outbox worker can change anything in the city.
+from a language model is checked by code. Only the city's look-ups count as facts.
+
+Two ways lead back into the city, and code decides on both:
+
+- **Through the outbox:** everything a bank or a caller is asked for, such as a freeze, a release,
+  an approval, a watch or a question. It is stored first and sent with an idempotency key.
+- **Directly:** opening a case, adding a message to it, replying and closing. These move no money.
+  Repeating the first two and a close is harmless, because the city answers that it is already done.
+  A reply can arrive twice if we stop between sending and saving it.
 
 ## One case from start to end
 

@@ -1,5 +1,7 @@
 """Was the freeze a mistake, or is somebody lying? The records must support the story."""
 
+import pytest
+
 from app.domain.models import (
     CASH,
     Assessment,
@@ -137,6 +139,23 @@ def test_words_and_memo_that_disagree_keep_the_freeze():
     result = judge(20_000, said("SALARY"), [paid("stranger", 20_000, "scholarship fee loan")])
     assert result.verdict == ReleaseVerdict.REFUSE
     assert "MEMO_DISAGREES" in codes(result)
+
+
+@pytest.mark.parametrize("read_as", ["SALARY", "SALE", "RENT", "LOAN", "FAMILY", "OTHER"])
+@pytest.mark.parametrize("own_words", ["Ami chatro porai, eta tuition er beton", "ছাত্র পড়াই"])
+def test_a_regular_payer_counts_more_than_the_models_label(read_as, own_words):
+    """Seen live: a tutor was read as SALARY in one night and as FAMILY in the next."""
+    history = [paid("parent", 8_000, "tuition"), *TUITION]
+    result = judge(8_000, said(read_as, 8_000), history, own_words=own_words)
+    assert result.verdict == ReleaseVerdict.RELEASE
+
+
+def test_repeating_the_memo_does_not_help_a_stranger():
+    """A thief can read the memo too. Only earlier payments make the words count."""
+    history = [paid("stranger", 28_000, "salary")]
+    result = judge(28_000, said("FAMILY"), history, own_words="eta amar salary")
+    assert result.verdict == ReleaseVerdict.REFUSE
+    assert "WORDS_MATCH_MEMO" not in codes(result)
 
 
 def test_strong_theft_signs_outweigh_a_known_payer():

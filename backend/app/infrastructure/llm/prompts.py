@@ -13,7 +13,7 @@ from typing import Any
 
 from app.domain.models import EvidenceKind, FreezeKind, Intent, Language, StoryType
 
-READ_MESSAGE_VERSION = "read-message-4"
+READ_MESSAGE_VERSION = "read-message-5"
 READ_FILE_VERSION = "read-file-2"
 JUDGE_STORY_VERSION = "judge-story-3"
 SAME_MATTER_VERSION = "same-matter-1"
@@ -132,7 +132,9 @@ hajar = 1,000, lakh = 100,000, koti = 10,000,000, der = 1.5, arai = 2.5, sare N 
 - people: names of persons in the text, exactly as written. Not firms, not family words.
 - several_payments: true when more than one payment left the account.
 - money_source: where the writer says money in their account came from, or null. Money the \
-writer needs for something is not a source.
+writer needs for something is not a source. SALARY: pay for any work, also for teaching \
+somebody's child. SALE: something was sold. RENT: a tenant paid. LOAN: borrowed, or a debt paid \
+back. FAMILY: a gift or support from the writer's own relatives. OTHER: another source.
 - on_behalf_of_other: true when it is about the account or money of somebody else, such as a \
 parent or spouse.
 - search_terms: for a QUESTION, 3 to 8 key words that bank documents would use, each in \

@@ -91,6 +91,10 @@ class ReleaseCase:
             theft,
             reported,
             self._paper_fits(file, payment),
+            own_words=" ".join(
+                [m.text for m in file.messages]
+                + [e.text for e in file.evidence if e.kind == EvidenceKind.STATEMENT and e.text]
+            ),
         )
         self._record(file, account, freeze, seen)
         if could_be_proven(seen) and not self._must_close(file):

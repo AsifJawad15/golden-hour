@@ -11,6 +11,37 @@ Nobody can write rules for how frightened people write at night in three scripts
 that into facts, reads scanned papers, turns bank documents into rules, weighs a doubtful story and
 answers questions.
 
+**Is it only hard-coded for the practice cases?**
+No. No person, account or problem is named in the code, and a test fails if one is. What is fixed is
+the method: facts from the bank's records, points for and against, and the rule that is in force
+tonight. Three things handle what nobody planned for. The model reads any wording, and we examined
+it live with 24 situations that are in no practice problem, such as a romance scam, a fake job, a
+SIM swap or a slip of the finger: 24 of 24 right. New bank rules are read from their text, each with
+a quote that code finds in the document. And an account that is almost suspicious is described to
+the model before we refuse. Show: `backend/scripts/check_unseen.py`.
+
+**Why 35 and 65 points?**
+We set them by hand from the practice nights. They are not percentages. From 35 we hold the money
+for now and ask for proof, from 65 we treat the account as a suspect's. A bank's own conditions
+always come on top.
+
+**What if the model is wrong?**
+Its opinion is worth 15 points at most, so it can tip a doubtful account but never a clear one. It
+can't name an account, an amount or a document that isn't in the records. It can't turn a theft into
+a quarrel over goods alone: the caller must have said so too.
+
+**What if the model is down?**
+Two Gemini models, then Groq if a key is set, then key words. A reading by key words has low
+certainty, so a late parcel freezes nobody, and the message is read again when a model has time.
+
+**How accurate is it?**
+We don't know a percentage, because nobody gave us labelled cases. We know which situations we
+tested and what it did in each.
+
+**Do you do everything exactly once?**
+No, and nobody can promise that. Every freeze is stored before it is sent and carries a key, so
+repeating it is harmless. A reply to a customer can arrive twice if we stop at the wrong moment.
+
 **How do you know an account is a thief's?**
 We don't know, we weigh. No single sign is enough. The strongest are a first payment ever, money that
 leaves within the hour and several victims at once. Paying the same shop before speaks against it.

@@ -48,6 +48,7 @@ On the Test Runner's dashboard (http://localhost:12027) register
 cd backend
 uv run pytest tests/unit            # the fraud core and other pure code, no database
 uv run pytest tests                 # everything, needs the database
+uv run python -m scripts.check_unseen   # live: 24 situations that no practice problem contains
 cd ../frontend && npm run lint && npm run build
 ```
 
