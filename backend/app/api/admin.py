@@ -6,9 +6,9 @@ reads; the workflow never looks at it, so the bank's customers stay protected.
 
 import secrets
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -70,14 +70,17 @@ async def list_banks(admin: Admin, db: Db) -> BankList:
 
 @router.post("/banks/{bank}/approve")
 async def approve_bank(bank: Bank, admin: Admin, db: Db) -> BankRow:
-    """Open a bank's portal and let in the officers who are waiting at this moment.
+    """Open a bank's portal. The first time, the officers who wait at this moment come in too.
 
-    Repeating it for a bank that is already approved changes nothing. Otherwise a second
-    click would also let in somebody who signed up later and was never looked at.
+    Opening a suspended bank again, or repeating the click, lets in nobody new: somebody may
+    have signed up since, and nobody has looked at them yet.
     """
     async with db.transaction() as session:
+        before = await session.scalar(
+            select(BankTenant.status).where(BankTenant.bank == bank.value).with_for_update()
+        )
         changed = await _set_bank_status(session, admin, bank, "APPROVED")
-        if changed:
+        if changed and before != "SUSPENDED":
             await session.execute(
                 update(User)
                 .where(User.bank == bank.value, User.role == "OFFICER", User.status == "PENDING")
@@ -212,6 +215,12 @@ async def failures(admin: Admin, db: Db) -> FailureList:
     """What went wrong or needed another try, and whether it is settled by now."""
     async with db.transaction() as session:
         return FailureList(items=await find_failures(session))
+
+
+@router.get("/health")
+async def health(admin: Admin, request: Request) -> dict[str, Any]:
+    """How the loops, the queue, the database and the models are doing, in detail."""
+    return await request.app.state.health_snapshot()
 
 
 @router.get("/costs")

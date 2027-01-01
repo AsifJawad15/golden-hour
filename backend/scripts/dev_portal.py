@@ -36,6 +36,12 @@ def create_dev_app(settings: Settings) -> FastAPI:
 
     app = FastAPI(title="Golden Hour portal (development)", lifespan=lifespan, docs_url=None)
     app.state.settings = settings
+
+    async def health_snapshot() -> dict[str, bool]:
+        """There are no loops here, so there is nothing more to tell."""
+        return {"ok": True}
+
+    app.state.health_snapshot = health_snapshot
     app.add_middleware(SecurityMiddleware)
     install_error_handlers(app)
     app.include_router(build_api_router())

@@ -90,7 +90,7 @@ of theft. We can't check whether a paper is genuine, and the record says what it
 - One process. The railway.json file pins it to one replica, because a second one would take over the
   first one's events. Two would need leases on the tables. Deploy only between runs.
 - A look at a case keeps its database connection while a model thinks. With 8 events at once the pool
-  of 40 is enough, and `/health` shows how many are busy. For more, the calls would move out.
+  of 40 is enough, and `/api/admin/health` shows how many are busy. For more, the calls would move out.
 - To find out whether a payment already belongs to a case, we read all theft cases of the run. That
   is fine for hundreds. For more it needs an index on the payments in the case state.
 

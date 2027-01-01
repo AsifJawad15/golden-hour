@@ -201,6 +201,17 @@ async def test_another_website_can_not_use_an_officers_cookie(
         assert len(kept) == 1
 
 
+async def test_a_browser_that_says_cross_site_is_believed(world: World) -> None:
+    """Some requests carry no origin, but the browser still tells where they come from."""
+    async with world.browser("BCB") as browser:
+        answer = await browser.post(
+            "/api/portal/notices",
+            json={"title": "x", "body": "y"},
+            headers={"Sec-Fetch-Site": "cross-site"},
+        )
+    assert (answer.status_code, answer.json()["error"]) == (403, "FOREIGN_ORIGIN")
+
+
 async def test_our_own_pages_may_write(world: World) -> None:
     """Behind a proxy the page is https while we are spoken to over http."""
     path = f"/api/portal/notices/{world.data.notices['BCB']}"

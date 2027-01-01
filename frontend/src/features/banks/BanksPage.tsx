@@ -69,7 +69,7 @@ function BankView({ bank }: { bank: BankTenant }) {
           <AccessButton
             name={bank.name}
             open={open}
-            approveLabel={waiting > 0 ? `Approve with ${plural(waiting, 'waiting officer')}` : 'Approve bank'}
+            approveLabel={approveBankLabel(bank.status, waiting)}
             suspendLabel="Suspend bank"
             warning="All its officers lose access at once. The system keeps working on the bank's cases as before."
             run={(action) => api.setBank(bank.bank, action)}
@@ -157,6 +157,12 @@ function ResetButton({ officer }: { officer: Officer }) {
       )}
     </>
   )
+}
+
+/** Says what the click does. Opening a suspended bank again lets in nobody new. */
+function approveBankLabel(status: string, waiting: number): string {
+  if (status === 'SUSPENDED') return 'Open portal again'
+  return waiting > 0 ? `Approve with ${plural(waiting, 'waiting officer')}` : 'Approve bank'
 }
 
 interface AccessButtonProps {

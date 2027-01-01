@@ -31,7 +31,7 @@ The city's API is in `captures/openapi.json` (also not in git; get it again from
 
 | Part | State |
 |---|---|
-| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, 784 tests |
+| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, 787 tests |
 | Front end | Committed. Types, lint, build and 19 tests are clean |
 | Unseen cases | `python -m scripts.check_unseen`: 24 of 24 right with the live model |
 | Reviews | Our own (15 findings) and two audits in `debug report/` (never commit that folder). Fixed, each serious one has a story in `tests/integration/test_workflow.py`. Its probes: 26 of 26 pass |

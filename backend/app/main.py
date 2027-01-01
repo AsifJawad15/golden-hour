@@ -8,6 +8,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 import httpx
 from fastapi import FastAPI
@@ -73,7 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await http.aclose()
         await db.close()
 
-    app = FastAPI(title="Golden Hour", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Golden Hour", lifespan=lifespan, openapi_url=None)
     app.state.db = db
     app.state.settings = settings
     app.add_middleware(SecurityMiddleware, https=settings.cookie_secure)
@@ -83,13 +84,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(build_api_router())
 
+    async def health_snapshot() -> dict[str, Any]:
+        """Everything an operator wants to see first when something is slow."""
+        return {
+            **await supervisor.health(),
+            "database_connections": db.in_use(),
+            "models_rest_seconds": router.resting(),
+        }
+
+    app.state.health_snapshot = health_snapshot  # the admin panel shows all of it
+
     @app.get("/health")
     async def health() -> JSONResponse:
-        """Alive and able to work. The host sends traffic to a new version only after a 200."""
-        snapshot = await supervisor.health()
-        snapshot["database_connections"] = db.in_use()
-        snapshot["models_rest_seconds"] = router.resting()
-        return JSONResponse(snapshot, status_code=200 if snapshot["ok"] else 503)
+        """Alive and able to work. The host sends traffic to a new version only after a 200.
+
+        Anybody can ask, so the answer is only yes or no.
+        """
+        ok = (await supervisor.health())["ok"]
+        return JSONResponse({"ok": ok}, status_code=200 if ok else 503)
 
     if FRONTEND.is_dir():
         _serve_frontend(app)

@@ -7,7 +7,10 @@ import pytest
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 DOCKERFILE = Path(__file__).resolve().parents[3] / "Dockerfile"
-TRUSTED = re.search(r"^ENV TRUSTED_PROXIES=(\S+)$", DOCKERFILE.read_text("utf-8"), re.M)[1]
+# Only the last stage runs. A value that is set in an earlier one is gone by then, and without it
+# all visitors would share one address and one limit: seen live, found by an audit.
+RUNNING_STAGE = re.split(r"^FROM ", DOCKERFILE.read_text("utf-8"), flags=re.M)[-1]
+TRUSTED = re.search(r"^ENV TRUSTED_PROXIES=(\S+)$", RUNNING_STAGE, re.M)[1]
 
 
 @pytest.mark.parametrize(

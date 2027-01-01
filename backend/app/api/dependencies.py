@@ -159,7 +159,10 @@ async def refuse_foreign_writes(request: Request) -> None:
     if request.method in _READING:
         return
     origin = request.headers.get("origin")
-    if origin is not None and not _same_site(origin, request.headers.get("host", "")):
+    told_foreign = request.headers.get("sec-fetch-site") == "cross-site"  # said by the browser
+    if told_foreign or (
+        origin is not None and not _same_site(origin, request.headers.get("host", ""))
+    ):
         raise ApiError(403, "FOREIGN_ORIGIN", "This request came from another website.")
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type != "application/json":

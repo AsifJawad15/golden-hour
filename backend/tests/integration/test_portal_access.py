@@ -42,6 +42,7 @@ ADMIN_REQUESTS = [
     ("POST", "/api/admin/users/{user_id}/reset-password", None),
     ("GET", "/api/admin/activity", None),
     ("GET", "/api/admin/failures", None),
+    ("GET", "/api/admin/health", None),
     ("GET", "/api/admin/costs", None),
     ("GET", "/api/admin/cases", None),
     ("GET", "/api/admin/cases/{case_id}", None),
@@ -292,3 +293,14 @@ async def test_decisions_of_the_admin_are_on_record(world: World) -> None:
     async with world.db.transaction() as session:
         actions = set(await session.scalars(select(AuditEntry.action)))
     assert {"BANK_APPROVED", "OFFICER_SUSPENDED"} <= actions
+
+
+async def test_opening_a_suspended_bank_again_lets_in_nobody_new(world: World) -> None:
+    """Somebody signed up while the bank was open or closed. An admin must look at them first."""
+    async with world.browser("admin") as admin:
+        await admin.post("/api/admin/banks/BCB/suspend")
+        bank = (await admin.post("/api/admin/banks/BCB/approve")).json()
+    status = {officer["id"]: officer["status"] for officer in bank["officers"]}
+    assert bank["status"] == "APPROVED"
+    assert status[str(world.users["BCB"])] == "APPROVED", "who was in before is in again"
+    assert status[str(world.users["waiting"])] == "PENDING"

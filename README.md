@@ -57,7 +57,8 @@ cd ../frontend && npm run lint && npm run build
 - **Railway:** the service's menu, then *Restart*. Nothing is lost: see the
   [failure matrix](docs/failure-matrix.md).
 - **Locally:** Ctrl+C, then start it again.
-- `GET /health` shows whether the loops run and how old the oldest waiting event is.
+- `GET /health` answers `{"ok": true}` while the loops run and no event waits too long. An admin
+  finds the details at `/api/admin/health`.
 
 ## Built with
 
