@@ -13,8 +13,10 @@
 | The model is slow, limited or down | The next model, then fixed rules with lower certainty. The record says who read the message | `infrastructure/llm/router.py` | `tests/unit/test_llm_*.py` |
 | The model invents an id or an amount | Code drops everything that isn't in the source text | `infrastructure/llm/checks.py` | `tests/unit/test_llm_*.py` |
 | A message contains orders for the system | The text is data and the model has no tools. A warning is noted | `infrastructure/llm/prompts.py` | `tests/unit/test_llm_*.py` |
-| A rule changes in the middle of the night | The new document counts for this run. Freezes under review are confirmed again | `application/rule_change.py` | Test Runner `D12` |
-| We froze an honest person's money | New evidence is weighed on every look, and we lift our own freeze | `application/theft_case.py` | `tests/unit/test_signals.py` |
+| A rule changes in the middle of the night | The new document counts for this run. Freezes under review are confirmed again, because cases with frozen money stay open | `application/rule_change.py` | `tests/integration/test_workflow.py`, Test Runner `D12` |
+| We froze an honest person's money | New evidence is weighed on every look, and we lift our own freeze. If the bank refuses, the report says that an officer must do it | `application/freezing.py` | `tests/integration/test_workflow.py` |
+| A temporary freeze ends sooner than the bank's paper says | We renew early, learn the real time and say so in the record | `application/freezing.py` | `tests/integration/test_workflow.py` |
+| Money leaves while the bank decides | Only stolen money that a freeze really holds counts as saved | `application/closing.py` | `tests/integration/test_workflow.py` |
 | The night ends with a case open | In the last three minutes every case is closed with what is really known | `application/theft_case.py` | Test Runner runs |
 
 ## What we can't promise

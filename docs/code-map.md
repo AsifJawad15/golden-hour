@@ -18,7 +18,10 @@ Find the code behind a question. Everything is searchable by the word in the fir
 | Which bank rule applies, and why not the other? | `domain/rulebook.py` | `resolve_rulebook`, `set_aside` |
 | How are limits, night hours and approvals handled? | `domain/rulebook.py` | `plan_freeze` |
 | What happens in a theft case, in order? | `application/theft_case.py` | `look` |
-| How do you undo a wrong freeze? | `application/theft_case.py` | `_lift_mistakes` |
+| How is a freeze asked for, kept and renewed? | `application/freezing.py` | `Freezer` |
+| How do you undo a wrong freeze? | `application/freezing.py` | `lift_mistakes` |
+| When is a case RECOVERED, PARTIAL or LOST? | `application/closing.py` | `secured`, `theft_outcome` |
+| How are officers' corrections used? | `domain/signals.py`, `application/record.py` | `PAST_CORRECTION` |
 | How do you judge a release request? | `application/release_case.py`, `domain/release.py` | `assess_release` |
 | What may a caller be told? | `domain/access.py`, `application/wording.py` | `may_discuss` |
 | What if a rule changes in the middle of a run? | `application/rule_change.py` | `take_in_rule_change` |

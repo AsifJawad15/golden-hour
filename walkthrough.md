@@ -27,30 +27,25 @@ The city's API is in `captures/openapi.json` (also not in git; get it again from
 4. `docs/code-map.md`: which file answers which question.
 5. `docs/contracts.md`: interfaces between parts and the portal's HTTP API.
 
-## 3. Where we are (10:25 AM)
+## 3. Where we are (10:55 AM)
 
 | Part | State |
 |---|---|
-| City client, inbox, outbox, restart recovery | Done, 117 tests |
-| Fraud core: tracing, scorecard, bank rules, release, grouping | Done, about 250 tests |
-| Case workflow (`backend/app/application`) | Works end to end. Few tests of its own yet |
-| AI layer: reading messages and PDFs, answering questions | Works live with Gemini. Agent still polishing |
-| Bank document library | 97 documents prepared. The 11 rule documents were checked by hand |
-| Portal and admin API | Built, agent still testing |
-| Front end | Built, agent still checking screens |
+| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, about 750 tests |
+| Front end | Committed. Types, lint and build are clean. One agent is still polishing words |
+| Independent review | Done. All 15 findings fixed, each serious one has a story in `tests/integration/test_workflow.py` |
 | Docs and diagrams | Written. Update them when behaviour changes |
+| Docker image | Being built and checked |
 | Railway deployment | **Not done.** Needs the team's account, see section 6 |
 
-Results on the real Test Runner, at 2 seconds per city minute:
+Results on the real Test Runner before the review's fixes:
 
 | Problem | Result |
 |---|---|
-| test-1 | Both thefts recovered |
-| test-2 | Skyline theft recovered. The false "theft" from a phone shop rejected |
-| test-4 | 130,000 Tk recovered with BCB's approval. Mother and son joined into one case. The thief's release request refused. The 85,000 Tk case was PARTIAL because of two bugs, both fixed since, re-test running |
-| test-5 | 50,000 Tk recovered. 40,000 of 60,000 Tk saved, the rest was cash before the victim wrote |
-| test-6 | False salary claim refused. Freeze confirmed again under the new rule `DW-C12` |
-| test-3, test-7, test-8 | Not finished yet |
+| test-1 to test-6 (D1 to D12) | Every case decided correctly |
+| test-7 and test-8 at 9 s per minute | Every case decided correctly, no failed events, about $0.0016 per case |
+| Restart drill during test-8 | Killed for 25 seconds: 80 of 80 events handled, no double freeze, freezes confirmed again under the new rule |
+| A bank that did not answer (504) | The freeze was found in the bank's own list and not sent twice |
 
 ## 4. Start everything locally
 
@@ -72,20 +67,14 @@ cd backend
 
 ## 5. What is left, in order
 
-1. **Check test-3 and test-4 again.** Expect: tuition freeze released, the husband's question about
-   his wife's account refused, the 85,000 Tk case fully recovered or an honest reason why not.
-2. **test-7 and test-8 at 9 seconds per minute.** Each takes about 11 minutes. Look for failed
-   events, open cases at the end, and model limits. Both can run at once.
-3. **Restart drill:** kill the service in the middle of a run, start it, check nothing is lost or
-   done twice.
-4. **Finish the three agents' parts** (portal API, front end, AI layer): run their tests, commit.
-5. **Docker image:** `docker build -t golden-hour .`, run it against the local database.
-6. **Deploy** (section 6), then the Evaluator's `CITY_URL` and `CITY_KEY`, then check
+1. **Live check after the review's fixes:** test-7 and test-8 once more. Cases with frozen money now
+   close in the last three minutes of the night, and callers hear at once that the money is safe.
+2. **Docker image:** run `golden-hour:check` against the local database and open the portal.
+3. **Deploy** (section 6), then the Evaluator's `CITY_URL` and `CITY_KEY`, then check that
    `GET /v1/documents` answers from the deployed service.
-7. **Review:** security, bank visibility, phone numbers in logs, clean code.
-8. **Workflow tests:** the application layer is proven by live runs. Add tests for the two bugs
-   found there (state not saved, early end of temporary freezes).
-9. **Submission:** form, logins for admin, BCB and NEON, turn off auto-deploy, open the repository.
+4. **Look at every screen** in both roles with real data, also on a phone width.
+5. **Private logs:** search the logs of a full run for a phone number.
+6. **Submission:** form, logins for admin, BCB and NEON, turn off auto-deploy, open the repository.
 
 If time is short, cut in this order: officer corrections, money map polish, admin charts. Never cut
 the restart drill, bank visibility or the case record.
@@ -109,6 +98,9 @@ the restart drill, bank visibility or the case record.
 - **A case's state must be copied when loaded.** Otherwise SQLAlchemy doesn't notice changes inside
   lists and saves nothing.
 - **Use the bank's time (`ready_at`), not ours,** for when a freeze starts.
+- **Don't close a case while money is frozen.** A bank changed its rule nine minutes after we had
+  closed, and the freeze could not be confirmed again.
+- **Don't close as "not a theft" while a freeze request is on its way.** It would stay for good.
 - **Read a caller's later answer together with the first message.** Alone, "the supplier's number
   asked me to pay" looks like a quarrel over goods.
 - **BCB takes one freeze request per account in a case,** so the amount must be right the first time.

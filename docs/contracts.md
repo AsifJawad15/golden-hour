@@ -15,35 +15,17 @@ These interfaces let several people build at once. Change one only together with
 
 ## 2. Fraud core (pure functions, no I/O)
 
-```python
-# tracing.py
-trace_money(disputed: Transfer, histories: Mapping[str, Sequence[AccountTransfer]],
-            max_depth: int = 6) -> Trace
-# Call again with more histories until trace.unexplored is empty.
+The exact signatures are in the code, each with a docstring, so they can't go out of date here.
 
-# rulebook.py
-resolve_rulebook(bank: Bank, policies: Sequence[Policy], at: datetime) -> Rulebook
-plan_freeze(rulebook, account_id, amount, at, evidence: Sequence[EvidenceItem],
-            already_requested: int = 0) -> FreezePlan
-plan_confirm(rulebook, amount, evidence) -> ConfirmPlan
-after_rejection(reason: RejectionReason) -> Remedy
-
-# signals.py
-assess_account(subject: AccountView, context: TraceContext) -> Assessment
-
-# report_check.py
-check_report(caller, claim, disputed, victim_account, victim_history) -> ReportCheck
-
-# release.py
-assess_release(caller, account, history, freeze, frozen_transfer, statement: Claim | None,
-               ...) -> ReleaseAssessment
-
-# grouping.py
-place_report(...) -> Placement      # NEW case, SAME case, or NEW and LINKED
-
-# access.py
-may_discuss(caller, account, code_ok, activity_ok, now) -> AccessDecision   # CN-02
-```
+| Module in `backend/app/domain` | Main functions | Answers |
+|---|---|---|
+| `report_check.py` | `find_disputed_transfer`, `find_related_payments`, `check_report` | Which payment is meant, and do the records support the report? |
+| `tracing.py` | `trace_all` | Where did the stolen money go, and where is it now? |
+| `signals.py` | `assess_account`, `matching_corrections` | How sure are we about this account, and why? |
+| `rulebook.py` | `resolve_rulebook`, `plan_freeze`, `plan_confirm`, `plan_release`, `after_rejection` | Which document applies, and what does a request need? |
+| `release.py` | `assess_release` | Was this freeze a mistake? |
+| `grouping.py` | `place_report`, `place_release` | Which case does this message belong to? |
+| `access.py` | `may_discuss`, `activity_matches_records` | What may this caller be told? (City Notice 2) |
 
 ## 3. Workflow entry point
 
