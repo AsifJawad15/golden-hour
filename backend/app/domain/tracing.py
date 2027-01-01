@@ -246,18 +246,23 @@ def _scattered(history: Sequence[AccountTransfer], start: datetime, floor: int) 
     known = {party(t) for t in rows if t.at < start}
     tonight = [t for t in rows if t.at >= start]
     arrivals = [t for t in tonight if t.direction == Direction.IN and t.amount >= floor]
-    onward = [
+    largest = max((t.amount for t in arrivals), default=0)
+    to_new_people = [
         t
         for t in tonight
-        if t.direction == Direction.OUT
-        and not t.dealt_before
-        and party(t) not in known
-        and any(a.at <= t.at <= a.at + WITHIN_THE_HOUR for a in arrivals)
+        if t.direction == Direction.OUT and not t.dealt_before and party(t) not in known
     ]
-    small = [t for t in onward if t.amount < floor and party(t) not in (CASH, None)]
-    many = len({party(t) for t in small}) >= MANY_PAYEES
-    most = sum(t.amount for t in onward) >= MOST_OF_IT * sum(t.amount for t in arrivals)
-    return frozenset(t.ref for t in small) if many and most else frozenset()
+    pieces: set[str] = set()
+    # Each arrival is looked at by itself. Money that came in later, or from somebody else, can't
+    # change what was done with this one. Arrivals that are small next to it prove nothing.
+    for arrival in arrivals:
+        onward = [t for t in to_new_people if arrival.at <= t.at <= arrival.at + WITHIN_THE_HOUR]
+        small = [t for t in onward if t.amount < floor and party(t) not in (CASH, None)]
+        many = len({party(t) for t in small}) >= MANY_PAYEES
+        most = sum(t.amount for t in onward) >= MOST_OF_IT * arrival.amount
+        if many and most and 2 * arrival.amount >= largest:
+            pieces |= {t.ref for t in small}
+    return frozenset(pieces)
 
 
 # --- Putting the banks' views together --------------------------------------------------

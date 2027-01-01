@@ -21,6 +21,10 @@ Customers' money and details, each bank's view of its own cases, and the truth o
 | A reader of our logs | Looks for a victim's phone number | Phone numbers are masked before storing and again in every log line |
 
 ## Known limits
+- A scanned file goes to the language model as it is, because only the model can read it. A phone
+  number on it is masked in everything we store or log, but the model's provider sees the picture.
+- Approving a bank for the first time also lets in the officers who wait at that moment. The button
+  says how many. Everybody who signs up later is approved one by one.
 - Login limits live in memory, so a restart resets them.
 - There is no second factor. For real banks it would be the first thing to add.
 - Masking hides an account number, not the fact that another bank is involved. An officer needs that.

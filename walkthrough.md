@@ -31,7 +31,7 @@ The city's API is in `captures/openapi.json` (also not in git; get it again from
 
 | Part | State |
 |---|---|
-| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, 833 tests |
+| Backend: city client, workers, fraud core, workflow, AI layer, portal API | Done and committed, 852 tests |
 | Front end | Committed. Types, lint, build and 19 tests are clean |
 | Unseen cases | `python -m scripts.check_unseen`: 24 of 24 right with the live model |
 | Reviews | Our own (15 findings) and two audits in `debug report/` (never commit that folder). Fixed, each serious one has a story in `tests/integration/test_workflow.py`. Its probes: 26 of 26 pass |
@@ -44,7 +44,7 @@ Results on the real Test Runner. They show what we tested, they are no measure o
 | Problem | Result |
 |---|---|
 | test-1 to test-6 (D1 to D12) | Every case decided correctly |
-| test-7 and test-8 at 9 s per minute, commit `3c5f53d` | 14 of 14 cases as we expect them, 123 of 123 events, $0.0008 to $0.0036 per case. In one earlier run an honest tutor's release was refused, see section 7 |
+| test-7 and test-8 at 9 s per minute, with a crash in the middle | 14 of 14 cases as we expect them, 123 of 123 events, $0.0008 to $0.0036 per case. In one earlier run an honest tutor's release was refused, see section 7 |
 | Restart drill during test-8 | Killed for 25 seconds: 80 of 80 events handled, no double freeze, freezes confirmed again under the new rule |
 | A bank that did not answer (504) | The freeze was found in the bank's own list and not sent twice |
 

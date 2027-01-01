@@ -144,6 +144,37 @@ def test_scattered_pieces_are_followed_whatever_the_owner_had_saved(savings):
     assert sum(amount for a, amount in trace.resting.items() if a != "mule") == 40_000
 
 
+@pytest.mark.parametrize("clock", ["20:10", "20:40", "21:30"])
+@pytest.mark.parametrize("deposit", [0, 17_000, 18_000, 40_000, 70_000])
+def test_another_deposit_does_not_hide_scattered_pieces(deposit, clock):
+    """Found by an audit: a later deposit turned the whole decision around."""
+    theft = transfer("theft", "victim", "mule", 40_000, "20:00")
+    rows = [
+        money_in("salary", "employer", 45_000, "09:00", days_ago=20),
+        money_in("theft", "victim", 40_000, "20:00"),
+        *(money_out(f"s{n}", f"piece{n}", 2_000, f"20:{5 + n:02}") for n in range(20)),
+    ]
+    if deposit:
+        rows.append(money_in("other", "friend", deposit, clock))
+    trace = trace_money(theft, {"mule": rows})
+    assert_conserved(trace, 40_000)
+    pieces = sum(amount for a, amount in trace.resting.items() if a != "mule")
+    # The last 15% may count as the mule's cut that stays behind (SETTLED_SHARE).
+    assert pieces >= 34_000
+
+
+def test_a_small_deposit_does_not_turn_shopping_into_scattering():
+    """5,000 Tk from a friend and four small purchases, next to a large sale."""
+    theft = transfer("theft", "victim", "seller", 40_000, "20:00")
+    rows = [
+        money_in("salary", "employer", 30_000, "09:00", days_ago=20),
+        money_in("theft", "victim", 40_000, "20:00"),
+        money_in("friend", "friend", 5_000, "20:02"),
+        *(money_out(f"s{n}", f"shop{n}", 900, f"20:{5 + n:02}") for n in range(5)),
+    ]
+    assert trace_money(theft, {"seller": rows}).resting == {"seller": 40_000}
+
+
 def test_a_few_small_payments_stay_the_owners_own():
     """Paid for something, he buys five small things from new people. Nothing is passed on."""
     theft = transfer("theft", "victim", "seller", 40_000, "20:00")

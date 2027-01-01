@@ -125,7 +125,9 @@ _DAY = (
     r"(?:(?:sun|mon|tues|wednes|thurs|fri|satur)day|"
     r"(?:রবি|সোম|মঙ্গল|বুধ|বৃহস্পতি|শুক্র|শনি)(?:বার)?)"
 )
-_WORKING_WEEK = re.compile(rf"{_DAY}\s+(?:to|till|until|থেকে)\s+{_DAY}", re.IGNORECASE)
+_WORKING_WEEK = re.compile(
+    rf"{_DAY}\s*(?:to|till|until|থেকে|[-\u2013\u2014])\s*{_DAY}", re.IGNORECASE
+)
 _PLACE = "branch counter open hours working days শাখা কাউন্টার খোলা কার্যদিবস"
 
 

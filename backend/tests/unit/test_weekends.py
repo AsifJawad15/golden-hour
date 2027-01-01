@@ -57,6 +57,12 @@ def test_every_banks_own_papers_tell_its_working_week(bank: str) -> None:
     assert "Sunday to Thursday" in " ".join(found.split()) or "রবি থেকে বৃহস্পতিবার" in found
 
 
+@pytest.mark.parametrize("days", ["Sunday-Thursday", "Sunday \u2013 Thursday", "রবি থেকে বৃহস্পতিবার"])
+def test_the_working_week_is_known_however_it_is_written(days: str) -> None:
+    paper = make_chunk("M", "Terms", f"1. Working days: {days}.")
+    assert working_week("Is it open on Sunday?", [OTHER, paper]) == [paper]
+
+
 def test_other_questions_do_not_bring_the_working_week() -> None:
     for question in ("What does a new card cost?", "My card was lost today, what now?"):
         assert working_week(question, [OTHER, WEEK]) == []
