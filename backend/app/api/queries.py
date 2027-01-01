@@ -147,6 +147,7 @@ def _visible_match(viewer: Viewer, text: str) -> ColumnElement[bool]:
     """Matches in something this viewer sees as it is: ids, references, own accounts."""
     return or_(
         func.coalesce(Case.city_case_id.icontains(text, autoescape=True), false()),
+        func.lower(Run.city_run_id) == text.strip().lower(),  # exact: R-1 is not R-10
         func.coalesce(Case.disputed_transfer.icontains(text, autoescape=True), false()),
         select(CaseAccount.case_id)
         .where(CaseAccount.case_id == Case.id, _account_matches(viewer, text))
@@ -306,6 +307,8 @@ def freeze_row(redactor: Redactor, freeze: FreezeRecord, basis_title: str | None
         status=freeze.status,
         basis=freeze.basis,
         basis_title=basis_title,
+        # A freeze rests on a rule of the bank that holds it. The admin panel has no library.
+        basis_can_open=not redactor.viewer.is_admin and redactor.viewer.owns(freeze.bank),
         created_at=freeze.created_at,
         expires_at=freeze.expires_at,
     )

@@ -153,10 +153,11 @@ class MessageView(BaseModel):
 
 
 class DocumentRef(BaseModel):
-    """A bank document that a step relied on."""
+    """A bank document that a step relied on. Another bank's rules can't be opened."""
 
     id: str
     title: str
+    can_open: bool = False
 
 
 class StepView(BaseModel):
@@ -240,6 +241,7 @@ class FreezeRow(BaseModel):
     status: str
     basis: str | None
     basis_title: str | None
+    basis_can_open: bool
     created_at: CityTime
     expires_at: CityTime | None
 
@@ -509,7 +511,7 @@ class FailureRow(BaseModel):
 
     at: datetime
     run: str | None
-    where: Literal["EVENT", "ACTION", "MODEL_CALL"]
+    where: Literal["EVENT", "ACTION", "REFUSAL", "MODEL_CALL"]
     what: str
     attempts: int
     resolved: bool

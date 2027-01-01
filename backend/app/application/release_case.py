@@ -258,6 +258,7 @@ class ReleaseCase:
             report=f"Freeze {freeze.freeze_id} on {taka(freeze.amount)} in {freeze.account_id} "
             f"stays. {against}",
             why="The explanation and the records disagree, so the freeze stays.",
+            frozen=freeze.amount,
         )
 
     async def _already_gone(self, file: CaseFile) -> None:

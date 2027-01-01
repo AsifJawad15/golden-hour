@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { Tag } from '../../components/Tag'
 import { CityTime, Said, Sentence } from '../../components/Text'
 import { duration, plural, taka, usd } from '../../lib/format'
-import { bandLabel, bandSentence, bankName, caseKind, caseState } from '../../lib/labels'
+import { bankName, caseKind, caseState, judgement, judgementPoints, judgementSentence } from '../../lib/labels'
 import type { CaseDetail } from '../../lib/types'
 import { MoneyBar } from './MoneyBar'
 import { hasLoss, story, tally } from './story'
@@ -13,6 +13,7 @@ import { hasLoss, story, tally } from './story'
 /** The top block of a case page, down to who may see what and the LLM cost. */
 export function Headline({ detail }: { detail: CaseDetail }) {
   const money = tally(detail)
+  const points = judgementPoints(detail)
   return (
     <header className="rounded-md border border-line bg-surface">
       <div className="space-y-3 p-4 sm:p-6">
@@ -43,10 +44,10 @@ export function Headline({ detail }: { detail: CaseDetail }) {
         </Fact>
         <Fact term="How sure the system was">
           <p className="flex flex-wrap items-center gap-2">
-            <Tag label={bandLabel(detail.band)} {...(detail.band === 'MIDDLE' ? { icon: 'unsure' as const } : {})} />
-            {detail.score !== null && <span>{detail.score} of 100 points</span>}
+            <Tag label={judgement(detail)} {...(detail.band === 'MIDDLE' ? { icon: 'unsure' as const } : {})} />
+            {points && <span>{points}</span>}
           </p>
-          <p className="mt-1 text-sm text-muted">{bandSentence(detail.band)}</p>
+          <p className="mt-1 text-sm text-muted">{judgementSentence(detail)}</p>
         </Fact>
         <Fact term="When and where">
           <p>

@@ -198,10 +198,11 @@ async def _title_cleaner(session: AsyncSession, viewer: Viewer, case_ids: set[uu
 
 
 async def find_failures(session: AsyncSession) -> list[FailureRow]:
-    """Failures of all three kinds, newest first."""
+    """What broke, and what banks refused, newest first."""
     rows = [
         *await _failed_events(session),
         *await _failed_actions(session),
+        *await _refusals(session),
         *await _failed_model_calls(session),
     ]
     return sorted(rows, key=lambda row: row.at, reverse=True)
@@ -248,6 +249,40 @@ async def _failed_actions(session: AsyncSession) -> list[FailureRow]:
             resolved=action.status == "DONE",
         )
         for action, run in found
+    ]
+
+
+async def _refusals(session: AsyncSession) -> list[FailureRow]:
+    """Requests that reached a bank and were refused. Technically they worked.
+
+    One counts as settled once the same case got a yes to a later request of the same kind.
+    """
+    later = aliased(OutboxAction)
+    settled = exists().where(
+        and_(
+            later.created_at > OutboxAction.created_at,
+            later.case_id == OutboxAction.case_id,
+            later.type == OutboxAction.type,
+            later.result["status"].as_string() == "ACCEPTED",
+        )
+    )
+    found = await session.execute(
+        select(OutboxAction, Run.city_run_id, settled)
+        .join(Run, Run.id == OutboxAction.run_id)
+        .where(OutboxAction.result["status"].as_string() == "REJECTED")
+        .order_by(OutboxAction.updated_at.desc())
+        .limit(MAX_FAILURES)
+    )
+    return [
+        FailureRow(
+            at=action.updated_at,
+            run=run,
+            where="REFUSAL",
+            what=_what(action.type, (action.result or {}).get("reason")),
+            attempts=action.attempts,
+            resolved=is_settled,
+        )
+        for action, run, is_settled in found
     ]
 
 

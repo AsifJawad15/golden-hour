@@ -22,11 +22,12 @@ class CaseState:
     people: list[str] = field(default_factory=list)  # names the callers mentioned
     callers: list[str] = field(default_factory=list)  # names of those who wrote
     amounts: list[int] = field(default_factory=list)  # amounts they spoke of
+    resting: dict[str, int] = field(default_factory=dict)  # stolen money per account
     story_points: int = 0
     story_why: str = ""
     story_judged: bool = False
     read_again: int = 0  # how often we tried to replace a reading by key words
-    story_type: str | None = None  # what the model took the story for, once it was judged
+    quarrel_confirmed: bool = False  # the caller's later words and the model both say so
     account_id: str | None = None  # release or identity check: the account in question
     freeze_id: str | None = None  # release: the freeze to judge
     freezes_lifted: list[str] = field(default_factory=list)

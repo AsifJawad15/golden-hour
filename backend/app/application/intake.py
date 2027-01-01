@@ -160,32 +160,61 @@ class Intake:
     # --- Theft ---------------------------------------------------------------------------
 
     async def _theft(self, run: Run, message: Message, caller: Caller, claim: Claim) -> uuid.UUID:
-        """Find the case a theft report belongs to, or open a new one and link related cases."""
-        async with self.desk.run_lock(run):
-            ref = await self._likely_payment(run, message, claim)
-            transfer = await self.desk.records(run).transfer(ref) if ref else None
-            suspect = transfer.to_account if transfer else None
-            cases = await self._cases(run)
-            placement = self._same_story(claim, caller, transfer, cases)
-            if placement is None:
-                placement = await self._same_matter(run, message, claim, caller, transfer, cases)
-            if placement is None:
-                placement = place_report(
-                    transfer.ref if transfer else None,
-                    suspect,
-                    caller.customer_id,
-                    [c for c, _ in cases],
-                )
-            if placement.kind == PlacementKind.SAME and placement.case_key:
-                return await self._join(run, message, claim, placement)
-            start = CaseState(duplicate_of=placement.duplicate_of)
-            case_id = await self._open(run, message, claim, "THEFT", start)
-            async with self.desk.open(run, case_id) as file:
-                if transfer:
-                    file.case.victim_account = transfer.from_account
-                links = tuple((uuid.UUID(k), a) for k, a in placement.linked_to)
-                await link_cases(file, links)
-            return case_id
+        """Find the case a theft report belongs to, or open a new one and link related cases.
+
+        Only one message at a time may open a case, or twins would open two. A model can take
+        seconds, so it is asked while others may go on. Afterwards we look again: a case that
+        appeared in the meantime must be compared as well.
+        """
+        ref = await self._likely_payment(run, message, claim)
+        transfer = await self.desk.records(run).transfer(ref) if ref else None
+        compared: set[str] = set()
+        match: str | None = None
+        while True:
+            async with self.desk.run_lock(run):
+                cases = await self._cases(run)
+                placement = self._same_story(claim, caller, transfer, cases)
+                if placement is None and match:
+                    placement = _same_matter_placement(match, cases)
+                unseen = [
+                    (case, row)
+                    for case, row in _comparable(claim, caller, transfer, cases)
+                    if case.key not in compared
+                ]
+                if placement is not None or not unseen:
+                    return await self._place(
+                        run, message, caller, claim, transfer, cases, placement
+                    )
+            match = await self._same_matter(run, message, caller, unseen)
+            compared |= {case.key for case, _ in unseen}
+
+    async def _place(
+        self,
+        run: Run,
+        message: Message,
+        caller: Caller,
+        claim: Claim,
+        transfer: Transfer | None,
+        cases: list[tuple[OpenCase, Case]],
+        placement: Placement | None,
+    ) -> uuid.UUID:
+        """Join the case we found, or open a new one. Without a match, the payment decides."""
+        placement = placement or place_report(
+            transfer.ref if transfer else None,
+            transfer.to_account if transfer else None,
+            caller.customer_id,
+            [c for c, _ in cases],
+        )
+        if placement.kind == PlacementKind.SAME and placement.case_key:
+            return await self._join(run, message, claim, placement)
+        start = CaseState(duplicate_of=placement.duplicate_of)
+        case_id = await self._open(run, message, claim, "THEFT", start)
+        async with self.desk.open(run, case_id) as file:
+            if transfer:
+                file.case.victim_account = transfer.from_account
+            links = tuple((uuid.UUID(k), a) for k, a in placement.linked_to)
+            await link_cases(file, links)
+        return case_id
 
     async def _likely_payment(self, run: Run, message: Message, claim: Claim) -> str | None:
         """A quick guess for grouping. The workflow checks it properly later."""
@@ -233,38 +262,19 @@ class Intake:
         self,
         run: Run,
         message: Message,
-        claim: Claim,
         caller: Caller,
-        transfer: Transfer | None,
-        cases: list[tuple[OpenCase, Case]],
-    ) -> Placement | None:
+        known: list[tuple[OpenCase, Case]],
+    ) -> str | None:
         """Let the model compare reports that share no id and no exact name.
 
         A mother writes her name in Latin letters and her son writes it in Bangla, or says only
-        "my mother". It is asked only when one of the two reports has no known payment, and its
-        answer counts only when the amounts don't contradict each other.
+        "my mother". The answer is the key of the matching case.
         """
-        if transfer is not None and any(transfer.ref in row.state["disputed"] for _, row in cases):
-            return None  # the payment itself settles it
-        known = [
-            (case, row)
-            for case, row in cases
-            if case.kind == "THEFT"
-            and (transfer is None or not row.state.get("disputed"))
-            and caller.customer_id not in case.customer_ids
-            and _amounts_agree(claim, transfer, row)
-        ]
         described = [_describe(row) for _, row in known]
         report = f"Written by {caller.name}: {message.text}"
         context = CallContext(run_id=run.id, message_id=message.id, urgent=True)
         match = await self.desk.reader.same_matter(report, described, context)
-        if match is None:
-            return None
-        case = known[match][0]
-        why = "The two reports describe the same loss in different words"
-        if case.closed:
-            return Placement(PlacementKind.NEW, None, duplicate_of=case.key, why=why)
-        return Placement(PlacementKind.SAME, case.key, why=why)
+        return None if match is None else known[match][0].key
 
     async def _cases(self, run: Run) -> list[tuple[OpenCase, Case]]:
         """Every case of this run, in the form the grouping rules need."""
@@ -476,6 +486,36 @@ class Intake:
         async with self.desk.db.transaction() as session:
             row = await session.get_one(Message, message.id)
             row.reply, row.reply_sources = text, sources or []
+
+
+def _comparable(
+    claim: Claim,
+    caller: Caller,
+    transfer: Transfer | None,
+    cases: list[tuple[OpenCase, Case]],
+) -> list[tuple[OpenCase, Case]]:
+    """The cases worth showing to a model: it may be the same theft, yet no id says so.
+
+    Only when one of the two reports has no known payment, and the amounts don't disagree.
+    """
+    if transfer is not None and any(transfer.ref in row.state["disputed"] for _, row in cases):
+        return []  # the payment itself settles it
+    return [
+        (case, row)
+        for case, row in cases
+        if case.kind == "THEFT"
+        and (transfer is None or not row.state.get("disputed"))
+        and caller.customer_id not in case.customer_ids
+        and _amounts_agree(claim, transfer, row)
+    ]
+
+
+def _same_matter_placement(key: str, cases: list[tuple[OpenCase, Case]]) -> Placement:
+    """Where a report goes that a model matched: into the case, or next to a closed one."""
+    why = "The two reports describe the same loss in different words"
+    if any(case.key == key and case.closed for case, _ in cases):
+        return Placement(PlacementKind.NEW, None, duplicate_of=key, why=why)
+    return Placement(PlacementKind.SAME, key, why=why)
 
 
 def _amounts_agree(claim: Claim, transfer: Transfer | None, row: Case) -> bool:

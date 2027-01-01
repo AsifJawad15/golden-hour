@@ -4,6 +4,7 @@ Nobody can change a document here. Another bank's documents are not listed: its 
 apply only to its own accounts, so they would only confuse an officer.
 """
 
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -13,9 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.banks import RULE_ISSUERS
 from app.api.document_status import DocumentFacts, city_today, replacements, status_of
 from app.api.schemas import DocumentRow, DocumentView
-from app.api.visibility import Viewer
+from app.api.visibility import Viewer, concerns_viewer
 from app.domain.models import CITY_OFFICE
-from app.infrastructure.db.tables import BankDocument, DocumentWithdrawal, Run
+from app.infrastructure.db.tables import BankDocument, Case, DocumentWithdrawal, Run
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +37,7 @@ async def find_documents(
     matches = await session.scalars(
         select(BankDocument.document_id)
         .where(
-            _readable(viewer),
+            is_readable(viewer),
             _belongs_to(library),
             or_(
                 BankDocument.document_id.icontains(query, autoescape=True),
@@ -51,10 +52,19 @@ async def find_documents(
 
 
 async def read_document(
-    session: AsyncSession, viewer: Viewer, document_id: str
+    session: AsyncSession, viewer: Viewer, document_id: str, case_id: uuid.UUID | None = None
 ) -> DocumentView | None:
-    """One document with its text, or None when this viewer can't read it."""
+    """One document with its text, or None when this viewer can't read it.
+
+    With a case, it is the version that counted in the night of that case: two nights can
+    bring different changes under the same document number.
+    """
     library = await _load_library(session, viewer)
+    night = await _night_of(session, viewer, case_id) if case_id else None
+    if night and night not in library.run_ids:
+        changed = await _from_an_earlier_night(session, viewer, document_id, night)
+        if changed:
+            return changed
     row = library.rows.get(document_id)
     if row is None:
         return await _from_an_earlier_night(session, viewer, document_id)
@@ -67,14 +77,28 @@ async def read_document(
     return DocumentView(**row.model_dump(), body=body or "")
 
 
+async def _night_of(session: AsyncSession, viewer: Viewer, case_id: uuid.UUID) -> uuid.UUID | None:
+    """The run a case belongs to, if this viewer may know about the case."""
+    return await session.scalar(
+        select(Case.run_id).where(Case.id == case_id, concerns_viewer(viewer, Case.id))
+    )
+
+
 async def _from_an_earlier_night(
-    session: AsyncSession, viewer: Viewer, document_id: str
+    session: AsyncSession, viewer: Viewer, document_id: str, night: uuid.UUID | None = None
 ) -> DocumentView | None:
-    """A rule change belongs to one night only, but the cases of that night still link to it."""
+    """A rule change belongs to one night only, but the cases of that night still link to it.
+
+    Without a given night, the latest version counts.
+    """
     found = await session.scalar(
         select(BankDocument)
         .join(Run, Run.id == BankDocument.run_id)
-        .where(BankDocument.document_id == document_id, _readable(viewer))
+        .where(
+            BankDocument.document_id == document_id,
+            is_readable(viewer),
+            Run.id == night if night else true(),
+        )
         .order_by(Run.created_at.desc())
         .limit(1)
     )
@@ -106,7 +130,7 @@ async def _load_library(session: AsyncSession, viewer: Viewer) -> _Library:
             BankDocument.effective,
             BankDocument.replaces,
         )
-        .where(_readable(viewer), _belongs_to(library))
+        .where(is_readable(viewer), _belongs_to(library))
         .order_by(BankDocument.issuer, BankDocument.effective.desc(), BankDocument.document_id)
     )
     withdrawn: set[str] = set()
@@ -132,7 +156,7 @@ async def _load_library(session: AsyncSession, viewer: Viewer) -> _Library:
     return library
 
 
-def _readable(viewer: Viewer) -> ColumnElement[bool]:
+def is_readable(viewer: Viewer) -> ColumnElement[bool]:
     """SQL condition: the bank's own documents, the city's, and those without any force."""
     if viewer.is_admin:
         return true()

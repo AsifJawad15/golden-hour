@@ -53,7 +53,12 @@ export function FreezesTable({ rows, linkToCase }: { rows: FreezeRow[]; linkToCa
           </Td>
           <Td className="hidden md:table-cell">
             {freeze.basis ? (
-              <DocumentLink id={freeze.basis} title={freeze.basis_title} />
+              <DocumentLink
+                id={freeze.basis}
+                title={freeze.basis_title}
+                canOpen={freeze.basis_can_open}
+                caseId={freeze.case_id}
+              />
             ) : (
               <span className="text-muted">Not recorded</span>
             )}

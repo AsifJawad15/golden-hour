@@ -127,9 +127,9 @@ export const api = {
   /** Documents of the own bank and the city, without their text. */
   documents: (q: string | null, signal?: AbortSignal) =>
     get<Items<BankDocument>>(withQuery('/api/portal/documents', { q }), signal),
-  /** One document with its text. */
-  document: (id: string, signal?: AbortSignal) =>
-    get<BankDocumentBody>(`/api/portal/documents/${encodeURIComponent(id)}`, signal),
+  /** One document with its text. With a case, the version that counted in the night of it. */
+  document: (id: string, caseId: string | null, signal?: AbortSignal) =>
+    get<BankDocumentBody>(withQuery(`/api/portal/documents/${encodeURIComponent(id)}`, { case: caseId }), signal),
   /** The bank's own notices. */
   notices: (signal?: AbortSignal) => get<Items<Notice>>('/api/portal/notices', signal),
   /** Adds a notice. */

@@ -54,6 +54,8 @@ export interface CaseMessage {
 export interface DocumentRef {
   id: string
   title: string | null
+  /** False for another bank's rules, and in the admin panel, which has no library. */
+  can_open: boolean
 }
 
 export interface CaseStep {
@@ -121,6 +123,7 @@ export interface FreezeRow {
   status: string
   basis: string | null
   basis_title: string | null
+  basis_can_open: boolean
   created_at: string
   expires_at: string | null
 }

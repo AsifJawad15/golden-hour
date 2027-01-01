@@ -13,6 +13,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.banks import bank_name
+from app.api.documents import is_readable
 from app.api.queries import (
     HOLDING,
     banks_of,
@@ -236,13 +237,13 @@ async def _steps(session: AsyncSession, reading: _Reading) -> list[StepView]:
             .limit(MAX_STEPS)
         )
     )
-    titles = await _document_titles(
-        session, reading.case.run_id, {str(d) for step in steps for d in step.documents}
+    documents = await _documents(
+        session, reading, {str(d) for step in steps for d in step.documents}
     )
-    return [_step(reading, step, titles) for step in steps]
+    return [_step(reading, step, documents) for step in steps]
 
 
-def _step(reading: _Reading, step: CaseStep, titles: dict[str, str]) -> StepView:
+def _step(reading: _Reading, step: CaseStep, documents: dict[str, DocumentRef]) -> StepView:
     """One step, cleaned for the viewer. What was done stays visible, private details don't."""
     clean = reading.redactor
     bank = step.bank
@@ -259,7 +260,7 @@ def _step(reading: _Reading, step: CaseStep, titles: dict[str, str]) -> StepView
         status=step.status,
         bank=step.bank,
         documents=[
-            DocumentRef(id=str(d), title=titles.get(str(d), str(d))) for d in step.documents
+            documents.get(str(d), DocumentRef(id=str(d), title=str(d))) for d in step.documents
         ],
         evidence=clean.texts(step.evidence),
         unsure=[] if hidden else clean.texts(step.unsure),
@@ -268,19 +269,24 @@ def _step(reading: _Reading, step: CaseStep, titles: dict[str, str]) -> StepView
     )
 
 
-async def _document_titles(
-    session: AsyncSession, run_id: uuid.UUID, document_ids: Iterable[str]
-) -> dict[str, str]:
-    """Document id -> title, so an officer doesn't have to know the ids by heart."""
+async def _documents(
+    session: AsyncSession, reading: _Reading, document_ids: Iterable[str]
+) -> dict[str, DocumentRef]:
+    """The documents with their titles, so an officer doesn't have to know the ids by heart."""
     found = await session.execute(
-        select(BankDocument.document_id, BankDocument.title)
+        select(BankDocument.document_id, BankDocument.title, is_readable(reading.viewer))
         .where(
             BankDocument.document_id.in_(list(document_ids)),
-            or_(BankDocument.run_id.is_(None), BankDocument.run_id == run_id),
+            or_(BankDocument.run_id.is_(None), BankDocument.run_id == reading.case.run_id),
         )
         .order_by(BankDocument.run_id.nulls_first())  # the run's own version wins
     )
-    return {document_id: title for document_id, title in found}
+    # The admin panel has no library, so nothing can be opened from there.
+    may_open = not reading.viewer.is_admin
+    return {
+        document_id: DocumentRef(id=document_id, title=title, can_open=may_open and readable)
+        for document_id, title, readable in found
+    }
 
 
 # --- Accounts and the money map -----------------------------------------------------------

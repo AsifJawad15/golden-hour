@@ -6,7 +6,7 @@ been asked of the banks and callers, and adds only what is missing.
 """
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 
@@ -56,7 +56,11 @@ CLOSE_BEFORE_END = timedelta(minutes=3)
 LAST_MOMENT = timedelta(minutes=1)  # for a bank's answer that is on its way
 READ_AGAIN_TIMES = 5
 ALMOST = 12  # points below the middle band that still deserve a closer look
-CLEAR_NO = -10  # from here on the model's "this is no theft" counts as a second reading
+CLEAR_NO = -10  # from here on the model clearly confirms a quarrel the caller described
+NO_SIGN_OF_THEFT = (
+    "The message sounds like a quarrel over goods. Neither the caller nor the records gave a "
+    "sign of a theft."
+)
 
 
 class TheftCase:
@@ -74,7 +78,7 @@ class TheftCase:
         await digest(self.desk, file)
         await read_new_files(self.desk, file)
         await self._read_again(file)
-        file.state.next_check_at = (file.now + LOOK_AGAIN).isoformat()
+        file.state.next_check_at = self._next_look(file).isoformat()
         disputed = await self._disputed(file)
         if file.state.duplicate_of:
             await closing.close_as_duplicate(
@@ -85,8 +89,6 @@ class TheftCase:
             await self._without_payment(file)
             return
 
-        if await self._ask_before_acting(file):
-            return
         await accept_matching_reports(file)
         picture = await self._investigate(file, disputed)
         self.freezer.sync(file, picture)
@@ -96,19 +98,38 @@ class TheftCase:
                 return
             await self._reject(file, picture)
             return
+        if self._may_be_a_quarrel(file, picture):
+            if not await self._wait_for_the_story(file):
+                await self._reject(file, picture, NO_SIGN_OF_THEFT)
+            return
 
         # A statement is asked for at once: three banks may need it, and it takes 5 minutes.
         await ask_for_statement(file, "Some banks need the caller's statement for a freeze.")
         await self.freezer.work(file, picture)
         await self._close_when_done(file, picture)
 
+    def _can_read_again(self, file: CaseFile) -> bool:
+        """Was the message read by key words only, and may a model still improve on that?"""
+        by_rules = file.claims()[0][1].read_by == BY_RULES
+        return by_rules and self.desk.reader.has_models and file.state.read_again < READ_AGAIN_TIMES
+
+    @staticmethod
+    def _next_look(file: CaseFile) -> datetime:
+        """Two minutes from now, or sooner when the time to close comes first.
+
+        The last moment is only a minute long. A look every two minutes could step over it.
+        """
+        planned = file.now + LOOK_AGAIN
+        if file.run.ends_at is None:
+            return planned
+        closing_times = [file.run.ends_at - m for m in (CLOSE_BEFORE_END, LAST_MOMENT)]
+        return min([planned, *(t for t in closing_times if t > file.now)])
+
     async def _read_again(self, file: CaseFile) -> None:
         """Replace a reading by key words as soon as a model has time for it."""
-        message, claim = file.claims()[0]
-        reader = self.desk.reader
-        tried_enough = file.state.read_again >= READ_AGAIN_TIMES
-        if claim.read_by != BY_RULES or not reader.has_models or tried_enough:
+        if not self._can_read_again(file):
             return
+        message = file.claims()[0][0]
         file.state.read_again += 1
         caller = Caller(
             message.customer_id,
@@ -116,7 +137,7 @@ class TheftCase:
             Bank(message.bank),
             tuple(message.customer_accounts),
         )
-        better = await reader.read_message(
+        better = await self.desk.reader.read_message(
             message.text, caller, message.transfer_ref, file.context(urgent=True)
         )
         if better.read_by == BY_RULES:
@@ -263,18 +284,29 @@ class TheftCase:
             unsure=["Which payment the caller means"],
         )
 
-    async def _ask_before_acting(self, file: CaseFile) -> bool:
-        """True while it is unclear whether this is a theft or a quarrel over goods.
+    @staticmethod
+    def _may_be_a_quarrel(file: CaseFile, picture: Picture) -> bool:
+        """True while nothing but a first payment speaks for a theft.
 
-        Normally we freeze first and ask later. But a message that was read with little
-        certainty as a quarrel, such as a late parcel, is no reason to freeze anybody.
+        Normally we freeze first and ask later. But a message that sounds like a late parcel
+        is no reason to freeze anybody, unless the records alone show a suspect, as they do
+        for a fake shop that many strangers paid.
         """
-        claim = file.claims()[0][1]
-        unclear = claim.intent == Intent.COMMERCIAL_DISPUTE and claim.confidence < CONFIDENT_READING
+        unclear = all(
+            claim.intent == Intent.COMMERCIAL_DISPUTE and claim.confidence < CONFIDENT_READING
+            for _, claim in file.claims()
+        )
         answered = any(e.info == CallerInfo.HOW_IT_HAPPENED for e in file.evidence)
-        if not unclear or answered or self._must_close(file):
-            return False
-        return await ask_for_statement(file, "This may be a quarrel over goods, not a theft.")
+        proven = any(seen.band == Band.HIGH for seen in picture.assessments.values())
+        return unclear and not answered and not proven
+
+    async def _wait_for_the_story(self, file: CaseFile) -> bool:
+        """Ask how it happened. True while an answer, or a better reading, can still come."""
+        await ask(
+            file, CallerInfo.HOW_IT_HAPPENED, "This may be a quarrel over goods, not a theft."
+        )
+        hopeful = waiting_for(file, CallerInfo.HOW_IT_HAPPENED) or self._can_read_again(file)
+        return hopeful and not self._must_close(file)
 
     # --- 2. Is it a theft, and where is the money? -----------------------------------
 
@@ -333,7 +365,7 @@ class TheftCase:
                 claim = replace(claim if agree else answer, confidence=sure)
             elif claim.story == StoryType.UNKNOWN:
                 claim = replace(claim, story=answer.story)
-        if file.state.story_type == StoryType.NOT_THEFT:
+        if file.state.quarrel_confirmed:
             claim = replace(claim, intent=Intent.COMMERCIAL_DISPUTE, story=StoryType.NOT_THEFT)
         return claim
 
@@ -368,14 +400,23 @@ class TheftCase:
             said, list(dict.fromkeys(shown)), file.context(urgent=True)
         )
         file.state.story_judged = True
-        file.state.story_points, file.state.story_why = opinion.points, opinion.why
-        if opinion.points <= CLEAR_NO:
-            file.state.story_type = opinion.story
+        file.state.story_why = opinion.why
+        # Two sources must agree before a report counts as a quarrel: the caller's own later
+        # words, and the model that compared them with the records. Then the quarrel has its
+        # own points, and the opinion is not counted a second time.
+        file.state.quarrel_confirmed = (
+            opinion.story == StoryType.NOT_THEFT
+            and opinion.points <= CLEAR_NO
+            and self._answer_disagrees(file)
+        )
+        file.state.story_points = 0 if file.state.quarrel_confirmed else opinion.points
         file.note(
             "ASSESSMENT",
             "Compared the caller's story with the records",
             detail=opinion.why,
-            result=f"Worth {opinion.points:+d} points. It can never decide alone.",
+            result="It confirms what the caller said later: a quarrel, not a theft."
+            if file.state.quarrel_confirmed
+            else f"Worth {opinion.points:+d} points. It can never decide alone.",
             unsure=list(opinion.unsure),
             data={"read_by": opinion.judged_by},
         )
@@ -391,7 +432,7 @@ class TheftCase:
             return False
         return await ask_for_statement(file, "The records leave it open whether this is a theft.")
 
-    async def _reject(self, file: CaseFile, picture: Picture) -> None:
+    async def _reject(self, file: CaseFile, picture: Picture, also: str = "") -> None:
         """The records speak against a theft: undo any freeze, then close.
 
         A request that is still on its way can become a freeze after we have closed, and a
@@ -407,7 +448,7 @@ class TheftCase:
         owner = picture.disputed[0].from_account in file.messages[0].customer_accounts
         reasons = [r.text for r in picture.check.reasons if r.points < 0]
         reasons += [r.text for s in picture.assessments.values() for r in s.reasons if r.points < 0]
-        because = " ".join(dict.fromkeys(f"{r.rstrip('.')}." for r in reasons))
+        because = " ".join(dict.fromkeys(f"{r.rstrip('.')}." for r in [*reasons, also] if r))
         money, doubts = closing.what_became_of_freezes(file, on_its_way)
         await closing.close(
             self.desk,
@@ -459,7 +500,6 @@ class TheftCase:
             )
         if waiting:
             unsure.append("A bank had not answered our last request when the case was closed.")
-        unsure += closing.frozen_by_accident(file, picture)
         file.case.unsure = unsure
         await closing.close(
             self.desk,

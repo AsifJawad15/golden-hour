@@ -85,6 +85,48 @@ const BANDS: LabelTable = {
 /** How sure the system is, as a short tag. */
 export const bandLabel = (code: string | null) => pick(BANDS, code, 'Not judged yet')
 
+interface Judged {
+  kind: string
+  outcome: string | null
+  band: string | null
+  score: number | null
+}
+
+/** What the system made of a case, in the words of its kind. Only thefts have bands. */
+export function judgement(row: Judged): Label {
+  if (row.kind === 'RELEASE') {
+    if (row.outcome === 'RELEASED') return { text: 'The freeze was wrong', tone: 'green' }
+    if (row.outcome === 'RELEASE_REFUSED') return { text: 'The explanation does not fit', tone: 'amber' }
+    return { text: 'Being checked', tone: 'blue' }
+  }
+  if (row.kind === 'OTHER') {
+    return row.outcome ? { text: 'Identity checked', tone: 'plain' } : { text: 'Checking who is asking', tone: 'blue' }
+  }
+  if (!row.band && row.outcome) return { text: 'Closed without a judgement', tone: 'plain' }
+  return bandLabel(row.band)
+}
+
+/** The sentence under the judgement. */
+export function judgementSentence(row: Judged): string {
+  if (row.kind === 'RELEASE') {
+    if (row.outcome === 'RELEASED') return 'The bank records support what the owner said about the money.'
+    if (row.outcome === 'RELEASE_REFUSED') {
+      return 'The owner\u2019s words and the bank records disagree. The steps below show each point.'
+    }
+    return 'Owning the account is not enough. The story of the money must fit the records.'
+  }
+  if (row.kind === 'OTHER') return 'Details of an account are only for its owner.'
+  if (!row.band && row.outcome) return 'The case ended before any account had to be judged.'
+  return bandSentence(row.band)
+}
+
+/** The points behind it. A request to lift a freeze is weighed for and against, around zero. */
+export function judgementPoints({ kind, score }: Judged): string | null {
+  if (score === null || kind === 'OTHER') return null
+  if (kind !== 'RELEASE') return `${score} of 100 points`
+  return `${score > 0 ? '+' : ''}${score} points, 30 would lift the freeze`
+}
+
 /** How sure the system was about the case as a whole, as a sentence. */
 export function bandSentence(code: string | null): string {
   switch (code) {
@@ -191,6 +233,7 @@ export const failurePlace = (code: string) =>
   ({
     EVENT: 'Handling an event from the city',
     ACTION: 'Asking a bank or a caller',
+    REFUSAL: 'A bank said no',
     MODEL_CALL: 'Calling a language model',
   })[code] ?? words(code)
 

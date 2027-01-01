@@ -1,6 +1,7 @@
 """The officer's and the admin's daily work: lists, search, documents, notices, cost."""
 
 from collections.abc import AsyncIterator
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -9,7 +10,16 @@ import pytest_asyncio
 from fastapi import FastAPI
 from sqlalchemy import func, select
 
-from app.infrastructure.db.tables import AuditEntry, Correction, LlmCall, Notice
+from app.infrastructure.db.tables import (
+    AuditEntry,
+    BankDocument,
+    Case,
+    Correction,
+    LlmCall,
+    Notice,
+    OutboxAction,
+    Run,
+)
 from tests.integration.test_portal_world import World, fresh_world, running_portal
 from tests.support.sample_data import SHOP, UNCLEAR_ACCOUNT, VICTIM
 
@@ -139,6 +149,64 @@ async def test_a_powerless_document_names_the_city_rule(world: World) -> None:
 
 
 # --- Notices ------------
+
+
+async def test_a_case_shows_the_rule_of_its_own_night(world: World) -> None:
+    """Two nights bring different changes under one number. A case keeps the one it used."""
+    async with world.db.transaction() as session:
+        case = await session.get_one(Case, world.data.theft)
+        old = await session.get_one(Run, case.run_id)
+        later = Run(
+            city_url=old.city_url,
+            city_run_id="R-LATER",
+            status="RUNNING",
+            created_at=old.created_at + timedelta(days=1),
+        )
+        session.add(later)
+        await session.flush()
+        for run, text in ((old, "up to 5,000 Tk"), (later, "up to 9,000 Tk")):
+            session.add(
+                BankDocument(
+                    run_id=run.id, document_id="BC-CHANGE", issuer="BCB", title="A change",
+                    issued=date(2026, 12, 31), effective=date(2026, 12, 31),
+                    format="TEXT", body=text,
+                    content_hash=text,
+                )
+            )  # fmt: skip
+    path = "/api/portal/documents/BC-CHANGE"
+    assert (await world.get("BCB", path))["body"] == "up to 9,000 Tk"
+    for_case = await world.get("BCB", f"{path}?case={world.data.theft}")
+    assert for_case["body"] == "up to 5,000 Tk"
+    assert "earlier night" in for_case["note"]
+
+
+async def test_all_cases_of_one_run_can_be_found(world: World) -> None:
+    """Every run starts again at K-1, so officers search for the run."""
+    row = (await world.get("BCB", "/api/portal/cases?limit=1"))["items"][0]
+    found = (await world.get("BCB", f"/api/portal/cases?q={row['run'].lower()}"))["items"]
+    assert row["id"] in [hit["id"] for hit in found]
+    assert (await world.get("BCB", f"/api/portal/cases?q={row['run']}9"))["items"] == []
+
+
+async def test_a_refusal_by_a_bank_is_shown_until_a_later_request_is_accepted(
+    world: World,
+) -> None:
+    """Technically the request worked, so it is no failure. An operator must see it anyway."""
+    async with world.db.transaction() as session:
+        case = await session.get_one(Case, world.data.theft)
+        for minute, result in enumerate(
+            ({"status": "REJECTED", "reason": "BASIS_INVALID"}, {"status": "ACCEPTED"})
+        ):
+            session.add(
+                OutboxAction(
+                    run_id=case.run_id, case_id=case.id, type="CONFIRM_FREEZE", params={},
+                    idempotency_key=f"refusal-{minute}", status="DONE", result=result,
+                    created_at=datetime.now(UTC) + timedelta(minutes=minute),
+                )
+            )  # fmt: skip
+    failures = (await world.get("admin", "/api/admin/failures"))["items"]
+    refusal = next(f for f in failures if f["where"] == "REFUSAL")
+    assert (refusal["what"], refusal["resolved"]) == ("CONFIRM_FREEZE: BASIS_INVALID", True)
 
 
 async def test_a_notice_can_be_written_changed_and_removed(world: World) -> None:

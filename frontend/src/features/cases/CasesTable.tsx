@@ -7,7 +7,7 @@ import { Table, Td, Th } from '../../components/Table'
 import { Tag } from '../../components/Tag'
 import { CityTime, Sentence } from '../../components/Text'
 import { taka, usd } from '../../lib/format'
-import { bandLabel, bankName, caseKind, caseState } from '../../lib/labels'
+import { bankName, caseKind, caseState, judgement } from '../../lib/labels'
 import type { CaseRow } from '../../lib/types'
 import { CaseFlags } from './CaseFlags'
 
@@ -49,7 +49,10 @@ export function CasesTable({ rows, label }: { rows: CaseRow[]; label: string }) 
               <Sentence text={row.title || caseKind(row.kind)} />
             </Link>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              {row.city_case_id && <span className="font-mono">{row.city_case_id}</span>}
+              {/* Every run starts again at K-1, so the run belongs to the number. */}
+              <span className="font-mono">
+                {row.run} {row.city_case_id}
+              </span>
               <span>{caseKind(row.kind)}</span>
               {showCost && <span className="md:hidden">LLM cost {usd(row.llm_cost_usd)}</span>}
               <span className="sm:hidden">
@@ -61,7 +64,7 @@ export function CasesTable({ rows, label }: { rows: CaseRow[]; label: string }) 
           <Td className="max-sm:hidden">
             <Tag label={caseState(row)} />
           </Td>
-          <Td className="hidden whitespace-nowrap lg:table-cell">{bandLabel(row.band).text}</Td>
+          <Td className="hidden whitespace-nowrap lg:table-cell">{judgement(row).text}</Td>
           <Td right>
             {taka(row.stolen_amount)}
             {row.frozen_amount > 0 && (

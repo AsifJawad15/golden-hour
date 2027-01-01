@@ -1,7 +1,7 @@
 // One bank document, as its bank wrote it, with a plain statement of whether it counts.
 
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { Markdown } from '../../components/Markdown'
 import { usePageTitle } from '../../components/Page'
 import { Loaded } from '../../components/States'
@@ -14,9 +14,10 @@ import { SLOW_MS } from '../../lib/queries'
 /** Loads one document and shows its state above its text. */
 export function DocumentPage() {
   const { id = '' } = useParams()
+  const caseId = useSearchParams()[0].get('case')
   const document = useQuery({
-    queryKey: ['document', id],
-    queryFn: ({ signal }) => api.document(id, signal),
+    queryKey: ['document', id, caseId],
+    queryFn: ({ signal }) => api.document(id, caseId, signal),
     refetchInterval: SLOW_MS,
   })
   usePageTitle(document.data?.title ?? 'Bank document')
@@ -26,6 +27,14 @@ export function DocumentPage() {
         <Link to="/documents" className="text-muted underline underline-offset-2 hover:text-ink">
           All bank documents
         </Link>
+        {caseId && (
+          <>
+            {' / '}
+            <Link to={`/cases/${caseId}`} className="text-muted underline underline-offset-2 hover:text-ink">
+              Back to the case
+            </Link>
+          </>
+        )}
       </nav>
       <Loaded query={document} lines={10}>
         {(data) => (

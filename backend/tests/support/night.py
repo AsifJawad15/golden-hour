@@ -4,6 +4,7 @@ The real workflow and a real database run against it. The test plays the banks: 
 what the workflow asked for in the outbox and answers in its own words. All ids are invented.
 """
 
+import asyncio
 import uuid
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -105,6 +106,9 @@ class Night:
         self.compared: list[str] = []  # the known thefts a new report was compared with
         self.matches: int | None = None
         self.has_models = True
+        self.model_was_asked = asyncio.Event()
+        self.model_is_free = asyncio.Event()  # cleared by a test that wants a slow model
+        self.model_is_free.set()
         self.closed: dict[str, dict[str, Any]] = {}
         self.replies: dict[str, str] = {}
         self._cases: dict[str, str] = {}  # message id -> case id
@@ -305,6 +309,8 @@ class Night:
     async def same_matter(self, report: str, known: list[str], ctx: Any) -> int | None:
         """The known theft the test chose, if there is any to choose from."""
         self.compared = known
+        self.model_was_asked.set()
+        await self.model_is_free.wait()
         return self.matches if known else None
 
     async def answer_question(self, question: str, *rest: Any) -> Answer:

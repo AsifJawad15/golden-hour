@@ -169,6 +169,8 @@ async def _signals(
     if account_id is not None and all(account.role == "VICTIM" for account in accounts):
         # Nothing was judged about the account that lost the money. The officer means the case.
         return await _signals(session, viewer, case_id, None)
+    if account_id is None:  # the officer speaks for the accounts of their own bank, if any
+        accounts = [a for a in accounts if a.bank == viewer.bank] or accounts
     codes = [str(reason["code"]) for account in accounts for reason in account.reasons or []]
     return list(dict.fromkeys(codes))
 
@@ -191,10 +193,12 @@ async def list_documents(officer: Officer, db: Db, q: SearchText = "") -> Docume
 
 
 @router.get("/documents/{document_id}")
-async def show_document(document_id: SafeText, officer: Officer, db: Db) -> DocumentView:
-    """One bank document with its text. Nobody can change it here."""
+async def show_document(
+    document_id: SafeText, officer: Officer, db: Db, case: uuid.UUID | None = None
+) -> DocumentView:
+    """One bank document with its text, as it counted for `case`. Nobody can change it here."""
     async with db.transaction() as session:
-        document = await read_document(session, officer.viewer, document_id)
+        document = await read_document(session, officer.viewer, document_id, case)
     if document is None:
         raise not_found("document")
     return document

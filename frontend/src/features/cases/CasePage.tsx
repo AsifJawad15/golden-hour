@@ -35,7 +35,19 @@ export function CasePage() {
           <Link to={`${base}/cases`} className="text-muted underline underline-offset-2 hover:text-ink">
             All cases
           </Link>
-          {query.data?.city_case_id && <span className="text-muted"> / {query.data.city_case_id}</span>}
+          {query.data && (
+            <span className="text-muted">
+              {' / '}
+              <Link
+                to={`${base}/cases?q=${encodeURIComponent(query.data.run)}`}
+                className="underline underline-offset-2 hover:text-ink"
+                title="All cases of this run"
+              >
+                {query.data.run}
+              </Link>
+              {query.data.city_case_id && ` / ${query.data.city_case_id}`}
+            </span>
+          )}
         </nav>
         <LiveStatus query={query} />
       </div>

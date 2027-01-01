@@ -6,7 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.application.case_desk import CaseFile
-from app.application.closing import secured
+from app.application.closing import frozen_by_accident, secured
 from app.application.codec import assessment_text, reasons_to_json
 from app.application.investigation import Picture
 from app.application.wording import taka
@@ -29,6 +29,7 @@ async def record_picture(file: CaseFile, picture: Picture) -> None:
     await _link_shared_suspects(file, picture)
     _summary(file, picture)
     file.state.corrections_used = _corrections_used(picture)
+    file.state.resting = dict(picture.trace.resting)
 
 
 async def _hops(file: CaseFile, picture: Picture) -> None:
@@ -140,7 +141,8 @@ def _summary(file: CaseFile, picture: Picture) -> None:
         if _still_in_doubt(file, picture, account_id)
         for text in seen.unsure
     ]
-    case.unsure = list(dict.fromkeys([*picture.check.unsure, *unsure]))
+    too_much = frozen_by_accident(file, picture)
+    case.unsure = list(dict.fromkeys([*too_much, *picture.check.unsure, *unsure]))
     moving = sum(
         amount
         for account_id, amount in picture.trace.resting.items()

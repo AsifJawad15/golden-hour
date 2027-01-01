@@ -1,7 +1,7 @@
 // The case step by step: when, what, why, on which documents and evidence, and with what
 // result. The filter lives in the address, and steps that arrive while you watch are marked.
 
-import { useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { Empty } from '../../components/States'
 import { Tag } from '../../components/Tag'
@@ -152,12 +152,13 @@ function Detail({ text }: { text: string }) {
 
 /** The bank documents a step rests on. */
 function Documents({ documents }: { documents: DocumentRef[] }) {
+  const { id: caseId = null } = useParams()
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-1">
-      {documents.map(({ id, title }) => (
+      {documents.map(({ id, title, can_open }) => (
         <li key={id} className="flex items-start gap-1.5">
           <Icon name="file" className="mt-1 text-muted" />
-          <DocumentLink id={id} title={title} />
+          <DocumentLink id={id} title={title} canOpen={can_open} caseId={caseId} />
         </li>
       ))}
     </ul>

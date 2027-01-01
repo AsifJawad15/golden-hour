@@ -317,7 +317,8 @@ class LlmCall(Base):
     run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("runs.id"))
     case_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("cases.id"))
     message_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("messages.id"))
-    purpose: Mapped[str]  # READ_MESSAGE | READ_FILE | JUDGE_STORY | SAME_MATTER | ANSWER | READ_RULE
+    # READ_MESSAGE | READ_FILE | JUDGE_STORY | SAME_MATTER | ANSWER | READ_RULE
+    purpose: Mapped[str]
     model: Mapped[str]
     prompt_version: Mapped[str]
     input_tokens: Mapped[int] = mapped_column(default=0)

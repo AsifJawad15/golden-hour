@@ -91,10 +91,18 @@ async def take_in_late_answers(desk: CaseDesk, file: CaseFile) -> None:
     for action in late:
         await _take_in(desk, file, action, action.result or {})
     if late:
-        file.case.frozen_amount = sum(f.amount for f in file.holding())
+        file.case.frozen_amount = stolen_money_held(file)
         doubt = "A bank answered after the case was closed. See the last steps of the record."
         if doubt not in file.case.unsure:
             file.case.unsure = [*file.case.unsure, doubt]
+
+
+def stolen_money_held(file: CaseFile) -> int:
+    """How much stolen money our freezes hold. What left before a freeze came is not held."""
+    return sum(
+        min(sum(f.amount for f in file.holding(account_id)), file.state.resting.get(account_id, 0))
+        for account_id in {f.account_id for f in file.holding()}
+    )
 
 
 async def _take_in(
@@ -233,7 +241,9 @@ async def read_attachment(
     if not file.state.disputed:
         fits, why = None, "Used to find the payment. We compare it once the payment is known."
     else:
-        fits, why = await _fits_records(file, seen.readable, seen.transfer_refs, seen.amounts)
+        fits, why = await _fits_records(
+            file, seen.readable, seen.transfer_refs, seen.amounts, complete=is_report
+        )
     if is_report and fits:
         file.state.report_file_ok.append(file_id)
     file.note(
@@ -261,7 +271,9 @@ async def accept_matching_reports(file: CaseFile) -> None:
         if not is_open or row.evidence_id in file.state.report_file_ok:
             continue
         facts = row.facts
-        fits, why = await _fits_records(file, facts["readable"], facts["refs"], facts["amounts"])
+        fits, why = await _fits_records(
+            file, facts["readable"], facts["refs"], facts["amounts"], complete=True
+        )
         if fits:
             file.state.report_file_ok.append(row.evidence_id)
         if file.state.is_news(f"report:{row.evidence_id}", why):
@@ -275,9 +287,19 @@ async def accept_matching_reports(file: CaseFile) -> None:
 
 
 async def _fits_records(
-    file: CaseFile, readable: bool, refs: Sequence[str], amounts: Sequence[int]
+    file: CaseFile,
+    readable: bool,
+    refs: Sequence[str],
+    amounts: Sequence[int],
+    *,
+    complete: bool,
 ) -> tuple[bool, str]:
-    """NB-M03 1.3: the amount and the transaction on a report must match our records."""
+    """Does a paper agree with the bank record? A police report must also be `complete`.
+
+    NB-M03 1.3 wants the amount and the transaction on a report to match. So both must be
+    there, and they must belong to the same payment, or a report about something else of the
+    same size would pass.
+    """
     if not readable:
         return False, "The file could not be read, so it proves nothing."
     disputed = file.state.disputed
@@ -289,6 +311,13 @@ async def _fits_records(
         return False, "The amount in the file differs from the bank record."
     if not refs and not amounts:
         return False, "The file names neither the transaction nor the amount."
+    if complete:
+        if not refs or not amounts:
+            missing = "amount" if refs else "transaction"
+            return False, f"The report doesn't name the {missing}, so it can't prove this payment."
+        named = {t.amount for t in found if t.ref in refs} | {sum(t.amount for t in found)}
+        if not named & set(amounts):
+            return False, "The amount on the report belongs to a different payment of this case."
     return True, "The file agrees with the bank record."
 
 
