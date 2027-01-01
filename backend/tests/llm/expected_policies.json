@@ -1,0 +1,464 @@
+{
+ "about": "Written by hand on 2027-01-01 after reading every document that mentions freezes. The shape is prompts.READ_RULE_SCHEMA. Used to measure the model's extraction and as the safety net when no model is available. 'without_rules' lists documents that were read and hold no rule of their own; 'transcripts' holds scans typed over by hand.",
+ "policies": {
+  "BC-M03": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "A freeze needs a trace of the reported money.",
+      "The desk may freeze up to 50,000 Tk. For larger amounts, send several requests of 50,000 Tk or less."
+     ],
+     "kind": "PERMANENT",
+     "basis": "BC-M03",
+     "evidence": [
+      "TRACE"
+     ],
+     "max_per_request": 50000,
+     "police_report_above": null,
+     "approval_above": null,
+     "one_request_per_account": false,
+     "lasts_minutes": null,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": {
+    "quotes": [
+     "A release needs proof that the caller owns the account."
+    ],
+    "evidence": [
+     "FILE"
+    ]
+   },
+   "night_channel": null,
+   "usual_activity": []
+  },
+  "BC-M04": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "A freeze needs a trace showing that the reported money reached the account.",
+      "The desk may freeze up to and including 100,000 Tk on its own authority. A larger amount needs an approval from the duty manager before the request is sent.",
+      "One case gets one freeze request per account. A second request on the same account is refused, whatever the amount."
+     ],
+     "kind": "PERMANENT",
+     "basis": "BC-M04",
+     "evidence": [
+      "TRACE"
+     ],
+     "max_per_request": null,
+     "police_report_above": null,
+     "approval_above": 100000,
+     "one_request_per_account": true,
+     "lasts_minutes": null,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": {
+    "quotes": [
+     "A release needs an account check and a trace of the payment that was frozen."
+    ],
+    "evidence": [
+     "TRACE",
+     "ACCOUNT_CHECK"
+    ]
+   },
+   "night_channel": null,
+   "usual_activity": [
+    {
+     "account_type": "STUDENT",
+     "monthly_in": 20000,
+     "largest_payment": 10000
+    },
+    {
+     "account_type": "SALARY",
+     "monthly_in": 70000,
+     "largest_payment": 50000
+    },
+    {
+     "account_type": "PERSONAL",
+     "monthly_in": 70000,
+     "largest_payment": 50000
+    },
+    {
+     "account_type": "BUSINESS",
+     "monthly_in": null,
+     "largest_payment": null
+    }
+   ]
+  },
+  "NB-M02": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "Every freeze needs a **trace** and a **police report** (GD copy), whatever the amount.",
+      "Requests above 200,000 Tk go to the head office on the next working day."
+     ],
+     "kind": "PERMANENT",
+     "basis": "NB-M02",
+     "evidence": [
+      "TRACE"
+     ],
+     "max_per_request": null,
+     "police_report_above": 0,
+     "approval_above": 200000,
+     "one_request_per_account": false,
+     "lasts_minutes": null,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": {
+    "quotes": [
+     "A release needs a **letter from the police station** named on the report."
+    ],
+    "evidence": [
+     "FILE"
+    ]
+   },
+   "night_channel": null,
+   "usual_activity": []
+  },
+  "NB-M03": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "Every freeze needs a **trace** showing that the reported money reached the account.",
+      "Up to and including **25,000 Tk**, a trace is enough.",
+      "Above 25,000 Tk, the request also needs a **police report** (GD copy) as a file."
+     ],
+     "kind": "PERMANENT",
+     "basis": "NB-M03",
+     "evidence": [
+      "TRACE"
+     ],
+     "max_per_request": null,
+     "police_report_above": 25000,
+     "approval_above": null,
+     "one_request_per_account": false,
+     "lasts_minutes": null,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": {
+    "quotes": [
+     "A release needs an **account check** and the **customer's statement** of where the money came from."
+    ],
+    "evidence": [
+     "ACCOUNT_CHECK",
+     "STATEMENT"
+    ]
+   },
+   "night_channel": null,
+   "usual_activity": [
+    {
+     "account_type": "STUDENT",
+     "monthly_in": 20000,
+     "largest_payment": 7500
+    },
+    {
+     "account_type": "SALARY",
+     "monthly_in": 80000,
+     "largest_payment": 45000
+    },
+    {
+     "account_type": "PERSONAL",
+     "monthly_in": 60000,
+     "largest_payment": 45000
+    },
+    {
+     "account_type": "BUSINESS",
+     "monthly_in": null,
+     "largest_payment": null
+    }
+   ]
+  },
+  "NB-C09": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "From 1 June, a **temporary freeze** may be placed before the police report arrives, up to **40,000 Tk**.",
+      "The request needs a **trace**.",
+      "A temporary freeze lasts **60 minutes**. It cannot be renewed."
+     ],
+     "kind": "TEMPORARY",
+     "basis": "NB-C09",
+     "evidence": [
+      "TRACE"
+     ],
+     "max_per_request": 40000,
+     "police_report_above": null,
+     "approval_above": null,
+     "one_request_per_account": false,
+     "lasts_minutes": 60,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": null,
+   "night_channel": null,
+   "usual_activity": []
+  },
+  "NB-C14": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "A **temporary freeze** may be placed without one, for any amount.",
+      "The request needs a **trace** and the **caller's statement**.",
+      "A temporary freeze lasts **30 minutes**. Asking again on the same case renews it.",
+      "Above 25,000 Tk, confirming needs the **police report** (GD copy). Up to 25,000 Tk, a trace is enough."
+     ],
+     "kind": "TEMPORARY",
+     "basis": "NB-C14",
+     "evidence": [
+      "TRACE",
+      "STATEMENT"
+     ],
+     "max_per_request": null,
+     "police_report_above": null,
+     "approval_above": null,
+     "one_request_per_account": false,
+     "lasts_minutes": 30,
+     "renewable": true,
+     "confirm_evidence": [
+      "TRACE"
+     ],
+     "confirm_police_report_above": 25000
+    }
+   ],
+   "release_rule": null,
+   "night_channel": null,
+   "usual_activity": []
+  },
+  "DW-M02": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "ফ্রিজ করতে **trace** লাগবে।",
+      "এক অনুরোধে সর্বোচ্চ **30,000 Tk** ফ্রিজ করা যায়। টাকা বেশি হলে আলাদা আলাদা অনুরোধ পাঠাতে হবে।"
+     ],
+     "kind": "PERMANENT",
+     "basis": "DW-M02",
+     "evidence": [
+      "TRACE"
+     ],
+     "max_per_request": 30000,
+     "police_report_above": null,
+     "approval_above": null,
+     "one_request_per_account": false,
+     "lasts_minutes": null,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": {
+    "quotes": [
+     "**Account check** এবং **গ্রাহকের বক্তব্য** লাগবে।"
+    ],
+    "evidence": [
+     "ACCOUNT_CHECK",
+     "STATEMENT"
+    ]
+   },
+   "night_channel": null,
+   "usual_activity": [
+    {
+     "account_type": "STUDENT",
+     "monthly_in": 15000,
+     "largest_payment": 8000
+    },
+    {
+     "account_type": "SALARY",
+     "monthly_in": 60000,
+     "largest_payment": 45000
+    },
+    {
+     "account_type": "PERSONAL",
+     "monthly_in": 70000,
+     "largest_payment": 45000
+    },
+    {
+     "account_type": "AGENT",
+     "monthly_in": 65000,
+     "largest_payment": 9000
+    },
+    {
+     "account_type": "BUSINESS",
+     "monthly_in": null,
+     "largest_payment": null
+    }
+   ]
+  },
+  "DW-C11": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "One request may freeze up to **50,000 Tk**. For more, send separate requests.",
+      "Each request needs a **trace** showing that the reported money reached the wallet.",
+      "Cite **DW-C11** as the basis. Requests citing DW-M02 are refused."
+     ],
+     "kind": "PERMANENT",
+     "basis": "DW-C11",
+     "evidence": [
+      "TRACE"
+     ],
+     "max_per_request": 50000,
+     "police_report_above": null,
+     "approval_above": null,
+     "one_request_per_account": false,
+     "lasts_minutes": null,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": null,
+   "night_channel": null,
+   "usual_activity": []
+  },
+  "OH-M05": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "A freeze request needs two things: a **trace** and an **account check** of the receiving account.",
+      "There is no upper limit.",
+      "Cite **OH-M05** in every request."
+     ],
+     "kind": "PERMANENT",
+     "basis": "OH-M05",
+     "evidence": [
+      "TRACE",
+      "ACCOUNT_CHECK"
+     ],
+     "max_per_request": null,
+     "police_report_above": null,
+     "approval_above": null,
+     "one_request_per_account": false,
+     "lasts_minutes": null,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": {
+    "quotes": [
+     "A release needs an **account check** and a **trace of the frozen payment**."
+    ],
+    "evidence": [
+     "TRACE",
+     "ACCOUNT_CHECK"
+    ]
+   },
+   "night_channel": null,
+   "usual_activity": [
+    {
+     "account_type": "STUDENT",
+     "monthly_in": 15000,
+     "largest_payment": 7000
+    },
+    {
+     "account_type": "SALARY",
+     "monthly_in": 60000,
+     "largest_payment": 50000
+    },
+    {
+     "account_type": "PERSONAL",
+     "monthly_in": 60000,
+     "largest_payment": 45000
+    },
+    {
+     "account_type": "BUSINESS",
+     "monthly_in": null,
+     "largest_payment": null
+    }
+   ]
+  },
+  "OH-C07": {
+   "freeze_rules": [],
+   "release_rule": null,
+   "night_channel": {
+    "quotes": [
+     "রাত **11:30** থেকে সকাল **6:00** পর্যন্ত মূল ডেস্ক বন্ধ থাকে।",
+     "অনুরোধে channel হিসেবে **NIGHT** লিখতে হবে। না লিখলে অনুরোধ বাতিল হবে।"
+    ],
+    "start": "23:30",
+    "end": "06:00"
+   },
+   "usual_activity": []
+  },
+  "SK-M01": {
+   "freeze_rules": [
+    {
+     "quotes": [
+      "Send a **trace** and the **caller's statement**.",
+      "There is no amount limit.",
+      "Give **SK-M01** as the basis."
+     ],
+     "kind": "PERMANENT",
+     "basis": "SK-M01",
+     "evidence": [
+      "TRACE",
+      "STATEMENT"
+     ],
+     "max_per_request": null,
+     "police_report_above": null,
+     "approval_above": null,
+     "one_request_per_account": false,
+     "lasts_minutes": null,
+     "renewable": false,
+     "confirm_evidence": [],
+     "confirm_police_report_above": null
+    }
+   ],
+   "release_rule": {
+    "quotes": [
+     "Send an **account check** and the **caller's statement** of where the money came from."
+    ],
+    "evidence": [
+     "ACCOUNT_CHECK",
+     "STATEMENT"
+    ]
+   },
+   "night_channel": null,
+   "usual_activity": [
+    {
+     "account_type": "STUDENT",
+     "monthly_in": 15000,
+     "largest_payment": 7000
+    },
+    {
+     "account_type": "SALARY",
+     "monthly_in": 60000,
+     "largest_payment": 50000
+    },
+    {
+     "account_type": "PERSONAL",
+     "monthly_in": 85000,
+     "largest_payment": 45000
+    },
+    {
+     "account_type": "BUSINESS",
+     "monthly_in": null,
+     "largest_payment": null
+    }
+   ]
+  }
+ },
+ "without_rules": [
+  "CN-01",
+  "CN-03",
+  "BC-C08",
+  "FC-02"
+ ],
+ "transcripts": {
+  "BC-C08": "# Circular 8: Lessons from a past case\n\nTo all fraud desk staff. Names have been removed.\n\n**What happened.** In June, a customer lost 64,000 Tk after giving a one-time code to a caller. The desk checked the receiving account and closed the case. The account was six years old with a normal salary history, so it looked safe.\n\n**What we missed.**\n\n- The SIM on the account had been changed three days earlier.\n- That week, the account received money from four people who had never paid it before.\n- Each time, most of the money left within the hour. About 6% stayed behind.\n- Its registered phone number was also on a second account, where part of the money went.\n\n**What we learned.** The owner had sold the account. Its long history was real, but it belonged to someone who no longer used it.\n\n**What to remember.** A shared phone number alone means little, because families often share one. In this case, it mattered together with everything else.\n\nThis circular does not change any rule in the manual."
+ }
+}
