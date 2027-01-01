@@ -52,7 +52,7 @@ LINGER = timedelta(minutes=15)
 CLOSE_BEFORE_END = timedelta(minutes=3)
 # Renew early: a request takes 6 minutes, and a bank's system can end a temporary freeze
 # sooner than its paper says. Asking again costs nothing, losing the freeze costs the money.
-RENEW_AFTER = 0.4  # share of the written lifetime
+RENEW_AFTER = 0.3  # share of the written lifetime
 SHORTEST_WATCH, LONGEST_WATCH = 5, 30  # city minutes, the limits of WATCH_ACCOUNT
 TOO_SMALL = 500  # Taka. Freezing less harms more than it saves
 MAX_REFUSALS = 4
@@ -518,7 +518,13 @@ class TheftCase:
         if freeze.expires_at is None or not life:
             return
         renew_from = freeze.expires_at - timedelta(minutes=life * (1 - RENEW_AFTER))
-        if file.now < renew_from or file.live("REQUEST_FREEZE", account_id=freeze.account_id):
+        if file.now < renew_from:
+            next_look = datetime.fromisoformat(file.state.next_check_at)
+            file.state.next_check_at = min(
+                next_look, renew_from.astimezone(next_look.tzinfo)
+            ).isoformat()
+            return
+        if file.live("REQUEST_FREEZE", account_id=freeze.account_id):
             return
         rulebook = picture.rulebooks[picture.accounts[freeze.account_id].bank]
         plan = plan_freeze(
