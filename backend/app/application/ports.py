@@ -179,6 +179,11 @@ class Answer:
 class Reader(Protocol):
     """Everything we ask a language model. Each method has a safe result when models fail."""
 
+    @property
+    def has_models(self) -> bool:
+        """False when no model is set up at all, so waiting for one is pointless."""
+        ...
+
     async def read_message(
         self, text: str, caller: Caller, transfer_ref: str | None, ctx: CallContext
     ) -> Claim:
@@ -193,6 +198,10 @@ class Reader(Protocol):
         self, statements: list[str], records: list[str], ctx: CallContext
     ) -> StoryOpinion:
         """Compare a caller's story with facts from the records. A capped opinion only."""
+
+    async def same_matter(self, report: str, known: list[str], ctx: CallContext) -> int | None:
+        """Which of these known thefts is this report about? Its position, or None."""
+        ...
 
     async def answer_question(
         self,

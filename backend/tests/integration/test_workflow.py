@@ -4,10 +4,11 @@ The workflow and the database are real. The test moves the clock and plays the b
 every story takes a fraction of a second and always ends the same way.
 """
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import suppress
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 
 import asyncpg
 import pytest
@@ -15,19 +16,27 @@ import pytest_asyncio
 from sqlalchemy import select
 
 from app.application.ports import FileFacts, StoryOpinion
-from app.domain.models import Intent, MonthTotals, StoryType
+from app.domain.models import (
+    Freeze,
+    FreezeKind,
+    FreezeStatus,
+    Intent,
+    MonthTotals,
+    StoryType,
+)
 from app.infrastructure.db.session import Database
 from app.infrastructure.db.tables import (
     BankTenant,
     Base,
     Case,
     CaseAccount,
+    CaseLink,
     Correction,
     FreezeRecord,
     User,
 )
 from tests.recovery.harness import SERVER
-from tests.support.night import Night
+from tests.support.night import END, Night
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")  # one loop, one set of connections
 
@@ -280,6 +289,177 @@ async def test_an_officers_correction_is_used_and_shown_in_a_later_similar_case(
     assert [(c["reason"], c["from_case"]) for c in used] == [("He is a tutor.", str(first.id))]
 
 
+async def test_a_freeze_answered_after_closing_is_still_recorded(night: Night):
+    """The bank's answer comes in the last minute, so we wait for it as long as we can."""
+    night.now = END - timedelta(minutes=8)
+    await rob(night)
+    await night.minutes_pass(5.5)
+    assert not night.closed, "an answer is on its way, so the case waits until the last minute"
+    await night.minutes_pass(1.8)
+    assert night.closed["case-1"]["outcome"] == "LOST"
+    await night.answers("REQUEST_FREEZE", ACCEPTED)
+    case = await night.case()
+    assert case.frozen_amount == 20_000
+    assert any("after the case was closed" in text for text in case.unsure)
+
+
+async def test_a_freeze_that_cannot_finish_tonight_is_not_asked_for(night: Night):
+    night.now = END - timedelta(minutes=5)
+    await rob(night)
+    assert not await night.asked("REQUEST_FREEZE")
+
+
+async def test_victims_are_linked_when_their_money_meets_further_on(night: Night):
+    """Two thieves, one account behind them both."""
+    for name in ("BC-VICTIM2", "BC-THIEF2", "BC-BOSS"):
+        night.opens(name, balance=50_000)
+    first = night.pays(VICTIM, THIEF, 20_000, minutes_ago=9)
+    night.pays(THIEF, "BC-BOSS", 19_000, minutes_ago=7)
+    second = night.pays("BC-VICTIM2", "BC-THIEF2", 30_000, minutes_ago=8)
+    night.pays("BC-THIEF2", "BC-BOSS", 29_000, minutes_ago=6)
+    await night.writes("m1", "my money is gone", VICTIM, first)
+    night.understands("they robbed me too", Intent.THEFT_REPORT, amounts=(30_000,))
+    await night.writes("m2", "they robbed me too", "BC-VICTIM2", second)
+    async with night.db.transaction() as session:
+        links = list(await session.scalars(select(CaseLink).join(Case, Case.id == CaseLink.case_id)
+            .where(Case.run_id == night.run.id)))  # fmt: skip
+    assert {link.account_id for link in links} == {"BC-BOSS"}
+    assert len(links) == 2, "each case shows the other one"
+
+
+async def test_two_reports_of_one_payment_at_the_same_moment_freeze_it_once(night: Night):
+    ref = night.pays(VICTIM, THIEF, 20_000, minutes_ago=5)
+    night.opens("DW-SON")
+    night.understands("please help my mother", Intent.THEFT_REPORT, on_behalf_of_other=True)
+    await asyncio.gather(
+        night.writes("m1", "my money is gone", VICTIM, ref),
+        night.writes("m2", "please help my mother", "DW-SON", ref),
+    )
+    assert len(await night.asked("REQUEST_FREEZE")) == 1
+
+
+# --- When a message is hard to read, or a bank wants more than its paper says -----------------
+
+
+async def test_a_message_that_may_be_a_quarrel_is_cleared_up_before_any_freeze(night: Night):
+    """Without a model, a late parcel is read by key words only, with little certainty."""
+    late = Intent.COMMERCIAL_DISPUTE
+    night.understands("my parcel is late", late, story=StoryType.NOT_THEFT)
+    night.claims["my parcel is late"] = replace(night.claims["my parcel is late"], confidence=0.35)
+    ref = night.pays(VICTIM, THIEF, 20_000, minutes_ago=5)
+    await night.writes("m1", "my parcel is late", VICTIM, ref)
+    assert not await night.asked("REQUEST_FREEZE")
+    await night.says("HOW_IT_HAPPENED", "he had my code", "ST-1")
+    assert await night.asked("REQUEST_FREEZE"), "the answer shows that it was a theft"
+
+
+async def test_a_slight_doubt_of_the_model_does_not_undo_a_freeze(night: Night):
+    await rob(night)
+    await night.answers("REQUEST_FREEZE", ACCEPTED)
+    night.opinion = StoryOpinion(StoryType.NOT_THEFT, -1, "A slight doubt.")
+    await night.says("HOW_IT_HAPPENED", "he had my code", "ST-1")
+    assert not await night.asked("RELEASE_FREEZE")
+
+
+async def test_we_believe_a_bank_that_wants_more_than_its_paper_says(night: Night):
+    await rob(night)
+    wants_report = {"status": "REJECTED", "reason": "POLICE_REPORT_REQUIRED"}
+    await night.answers("REQUEST_FREEZE", wants_report)
+    assert not await night.asked("REQUEST_FREEZE"), "the same request would be refused again"
+    assert await night.asked("ASK_CALLER", info="POLICE_REPORT")
+    await police_report_arrives(night, amount=20_000)
+    request = (await night.asked("REQUEST_FREEZE"))[0].params
+    assert "F-1" in request["evidence"]
+
+
+async def test_a_release_request_is_answered_even_when_the_proof_never_comes(night: Night):
+    held = Freeze("held", THIEF, 5_000, FreezeKind.PERMANENT, FreezeStatus.ACTIVE)
+    night.accounts[THIEF] = replace(night.accounts[THIEF], freezes=(held,))
+    night.understands("please unblock", Intent.RELEASE_REQUEST, amounts=(5_000,))
+    await night.writes("m1", "please unblock", THIEF)
+    await night.answers("ASK_CALLER", {"status": "LATER"}, info="SOURCE_OF_MONEY")
+    await night.minutes_pass((END - night.now).total_seconds() / 60 - 2)
+    assert night.closed["case-1"]["outcome"] == "RELEASE_REFUSED"
+
+
+# --- Cases nobody planned for: the model understands, the records decide -----------------------
+
+
+async def test_a_son_who_writes_the_name_in_another_script_joins_his_mothers_case(night: Night):
+    await rob(night)
+    night.opens("DW-SON")
+    night.understands("amma", Intent.THEFT_REPORT, amounts=(20_000,), on_behalf_of_other=True)
+    night.matches = 0
+    await night.writes("m2", "amma", "DW-SON")
+    assert "20,000 Tk" in night.compared[0], "the model sees what is known about the theft"
+    assert (await night.case()).city_case_id == "case-1"
+
+
+async def test_reports_about_different_amounts_are_never_joined(night: Night):
+    await rob(night)
+    night.opens("DW-SON")
+    night.understands("amma", Intent.THEFT_REPORT, amounts=(77_000,), on_behalf_of_other=True)
+    night.matches = 0
+    await night.writes("m2", "amma", "DW-SON")
+    assert night.compared == [], "the amounts disagree, so there is nothing to ask the model"
+
+
+async def test_a_message_read_by_key_words_is_read_again_by_a_model(night: Night):
+    """The first look had no model. The second has one, and it understands that no one stole."""
+    night.understands("my money is gone", Intent.THEFT_REPORT, read_by="rules")
+    await rob(night)
+    assert await night.asked("REQUEST_FREEZE"), "a clear theft starts at once all the same"
+    await night.answers("REQUEST_FREEZE", ACCEPTED)
+    slip = StoryType.NOT_THEFT
+    night.understands("my money is gone", Intent.QUESTION, story=slip, read_by="model")
+    await night.minutes_pass(3)
+    assert "Read the message again, now with a language model" in [
+        step.title for step in await night.record()
+    ]
+    assert await night.asked("RELEASE_FREEZE"), "so our freeze is lifted again"
+
+
+def frozen(night: Night, amount: int) -> None:
+    """Yesterday a bank froze the newest payment in the thief's account."""
+    held = Freeze("held", THIEF, amount, FreezeKind.PERMANENT, FreezeStatus.ACTIVE)
+    night.accounts[THIEF] = replace(night.accounts[THIEF], freezes=(held,))
+
+
+async def sold_something(night: Night, paper_amount: int) -> None:
+    """The owner says it was a first sale and sends an invoice."""
+    night.pays("BC-BUYER", THIEF, 30_000, minutes_ago=400)
+    frozen(night, 30_000)
+    night.understands("I sold my bike", Intent.RELEASE_REQUEST, money_source="SALE")
+    await night.writes("m1", "I sold my bike", THIEF)
+    await night.says("SOURCE_OF_MONEY", "I sold my bike", "ST-1")
+    assert not night.closed, "before we refuse, the owner may prove the sale"
+    night.files["F-1"] = FileFacts("INVOICE", True, "An invoice.", amounts=(paper_amount,))
+    await night.answers(
+        "ASK_CALLER",
+        {"status": "AVAILABLE", "evidence_id": "ST-2", "text": "here",
+         "attachments": [{"id": "F-1", "name": "invoice.pdf"}]},
+        info="PAYMENT_PROOF",
+    )  # fmt: skip
+
+
+async def test_an_honest_first_sale_can_be_proven_with_an_invoice(night: Night):
+    await sold_something(night, paper_amount=30_000)
+    assert await night.asked("RELEASE_FREEZE")
+
+
+async def test_an_invoice_about_another_amount_proves_nothing(night: Night):
+    await sold_something(night, paper_amount=12_000)
+    assert not await night.asked("RELEASE_FREEZE")
+    assert night.closed["case-1"]["outcome"] == "RELEASE_REFUSED"
+
+
+async def test_a_reason_we_have_never_seen_does_not_break_the_case(night: Night):
+    await rob(night)
+    await night.answers("REQUEST_FREEZE", {"status": "REJECTED", "reason": "SOMETHING_NEW"})
+    titles = [step.title for step in await night.record()]
+    assert any("refused to freeze" in title for title in titles)
+
+
 # --- A large theft into a bank that wants a police report ------------------------------------
 
 NEON_THIEF = "NB-THIEF"
@@ -352,3 +532,13 @@ async def test_a_report_sent_with_the_first_message_is_compared_as_well(night: N
     await night.writes("m1", "my money is gone", VICTIM, ref, files=("F-0",))
     case = await night.case()
     assert case.state["report_file_ok"] == [], "it speaks of another amount"
+
+
+async def test_a_receipt_is_not_taken_for_a_police_report(night: Night):
+    await frozen_for_now(night)
+    night.files["F-1"] = FileFacts("RECEIPT", True, "A receipt.", amounts=(50_000,))
+    await night.event(
+        "CALLER_UPDATE", message_id="m1", info="POLICE_REPORT", evidence_id="ST-9", text="here",
+        attachments=[{"id": "F-1", "name": "receipt.pdf"}],
+    )  # fmt: skip
+    assert not await night.asked("CONFIRM_FREEZE")

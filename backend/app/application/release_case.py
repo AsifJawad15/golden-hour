@@ -16,6 +16,7 @@ from app.application.results import digest, read_new_files
 from app.application.wording import taka, to_caller
 from app.domain.models import (
     Account,
+    AccountTransfer,
     Assessment,
     Band,
     CallerInfo,
@@ -31,6 +32,7 @@ from app.domain.release import (
     ReleaseAssessment,
     ReleaseVerdict,
     assess_release,
+    could_be_proven,
     find_frozen_payment,
 )
 from app.domain.rulebook import plan_release, resolve_rulebook
@@ -81,13 +83,27 @@ class ReleaseCase:
 
         theft, reported = await self._our_own_theft_case(file, freeze)
         seen = assess_release(
-            account, history, freeze, payment, statement or file.claims()[0][1], theft, reported
+            account,
+            history,
+            freeze,
+            payment,
+            statement or file.claims()[0][1],
+            theft,
+            reported,
+            self._paper_fits(file, payment),
         )
         self._record(file, account, freeze, seen)
+        if could_be_proven(seen) and not self._must_close(file):
+            why = "A first payment can be honest. An invoice or a contract could show it."
+            await ask(file, CallerInfo.PAYMENT_PROOF, why)
+            if waiting_for(file, CallerInfo.PAYMENT_PROOF):
+                return
         if seen.verdict == ReleaseVerdict.RELEASE:
             await self._lift(file, account, freeze, seen)
-        elif seen.verdict == ReleaseVerdict.REFUSE or not waiting_for(
-            file, CallerInfo.SOURCE_OF_MONEY
+        elif (
+            seen.verdict == ReleaseVerdict.REFUSE
+            or self._must_close(file)
+            or not waiting_for(file, CallerInfo.SOURCE_OF_MONEY)
         ):
             await self._refuse(file, freeze, seen)
 
@@ -109,6 +125,22 @@ class ReleaseCase:
             if row.info == CallerInfo.SOURCE_OF_MONEY and row.facts.get("claim"):
                 return claim_from_json(row.facts["claim"])
         return None
+
+    @staticmethod
+    def _paper_fits(file: CaseFile, payment: AccountTransfer | None) -> bool | None:
+        """Does a paper from the caller agree with the bank's record? None without a paper."""
+        papers = [
+            e.facts
+            for e in file.evidence
+            if e.kind == EvidenceKind.FILE and e.facts.get("readable") and e.facts.get("amounts")
+        ]
+        if payment is None or not papers:
+            return None
+        return any(
+            payment.amount in paper["amounts"]
+            and (not paper["refs"] or payment.ref in paper["refs"])
+            for paper in papers
+        )
 
     async def _our_own_theft_case(
         self, file: CaseFile, freeze: Freeze

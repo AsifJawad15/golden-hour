@@ -4,6 +4,7 @@ Every function compares what should be frozen with what already is, or was alrea
 and asks a bank only for the difference. That makes each of them safe to call on every look.
 """
 
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from app.application.asking import ask, ask_for_statement
@@ -17,6 +18,7 @@ from app.domain.models import (
     Bank,
     CallerInfo,
     EvidenceItem,
+    EvidenceKind,
     FreezeKind,
     Rulebook,
 )
@@ -38,6 +40,7 @@ SHORTEST_WATCH, LONGEST_WATCH = 5, 30  # city minutes, the limits of WATCH_ACCOU
 TOO_SMALL = 500  # Taka. Freezing less harms more than it saves
 MAX_REFUSALS = 4
 MAX_LIFTS = 3
+FREEZE_TAKES = timedelta(minutes=6)
 
 
 class Freezer:
@@ -102,7 +105,8 @@ class Freezer:
             if kind == "LIST_REQUESTS" or a.params["account_id"] == account_id
         ]
         needed = self._unprotected(file, picture, account_id)
-        if waiting or needed < TOO_SMALL:
+        too_late = file.run.ends_at and file.now + FREEZE_TAKES > file.run.ends_at
+        if waiting or needed < TOO_SMALL or too_late:
             return
         if await self._asked_what_the_bank_has(file, account_id) or self._gave_up(file, account_id):
             return
@@ -143,7 +147,10 @@ class Freezer:
         if plan.needs_approval and not refused:
             await self._ask_approval(file, picture, account_id, needed, plan.explanation, documents)
         seen = picture.assessments[account_id]
-        for i, request in enumerate(plan.requests):
+        for i, planned in enumerate(plan.requests):
+            request = await self._after_refusals(file, picture, account_id, planned)
+            if request is None:
+                return
             await self._request(
                 file,
                 account_id,
@@ -154,6 +161,44 @@ class Freezer:
                 reason=_why_freeze(seen),
                 unsure=list(seen.unsure) if seen.band == Band.MIDDLE else [],
             )
+
+    async def _after_refusals(
+        self, file: CaseFile, picture: Picture, account_id: str, request: FreezeRequest
+    ) -> FreezeRequest | None:
+        """Change a request by what the bank answered before. None while something is missing.
+
+        A document may say one thing and the bank another. Then the bank is right, and the
+        same request again would only be refused again.
+        """
+        bank = picture.accounts[account_id].bank
+        held = self._evidence_for(file, account_id)
+        proof = list(request.evidence)
+        channel = request.channel
+        for step in {after_rejection(reason) for reason in _refusals(file, account_id)}:
+            if step == NextStep.ASK_FOR_POLICE_REPORT:
+                reports = _ids(held, EvidenceKind.FILE, CallerInfo.POLICE_REPORT)
+                if not reports:
+                    await self._ask_for_bank(file, CallerInfo.POLICE_REPORT, bank)
+                    return None
+                proof += reports
+            elif step == NextStep.ASK_FOR_EVIDENCE:
+                said = _ids(held, EvidenceKind.STATEMENT)
+                if not said:
+                    await ask_for_statement(file, f"{bank} wants more proof.")
+                proof += said[-1:] + _ids(held, EvidenceKind.ACCOUNT_CHECK)
+            elif step == NextStep.SPLIT_OR_ESCALATE:
+                approvals = _ids(held, EvidenceKind.APPROVAL)
+                if not approvals and not self._approval_refused(file, account_id):
+                    why = f"{bank} says the amount is over its limit for one request."
+                    await self._ask_approval(
+                        file, picture, account_id, request.amount, why, [request.basis]
+                    )
+                    return None
+                proof += approvals
+            elif step == NextStep.SWITCH_CHANNEL and channel == _last_channel(file, account_id):
+                channel = None if channel else "NIGHT"
+        changed = replace(request, evidence=tuple(dict.fromkeys(proof)), channel=channel)
+        return None if _was_refused(file, account_id, changed) else changed
 
     async def _request(
         self,
@@ -399,6 +444,30 @@ def _refusals(file: CaseFile, account_id: str) -> list[str]:
         for a in file.actions_of("REQUEST_FREEZE", account_id=account_id)
         if (a.result or {}).get("status") == "REJECTED"
     ]
+
+
+def _was_refused(file: CaseFile, account_id: str, request: FreezeRequest) -> bool:
+    """Did the bank already refuse exactly this request?"""
+    return any(
+        (a.result or {}).get("status") == "REJECTED"
+        and a.params["amount"] == request.amount
+        and a.params["basis"] == request.basis
+        and set(a.params["evidence"]) == set(request.evidence)
+        and a.params.get("channel") == request.channel
+        for a in file.actions_of("REQUEST_FREEZE", account_id=account_id)
+    )
+
+
+def _last_channel(file: CaseFile, account_id: str) -> str | None:
+    """The channel of our latest request for this account."""
+    return file.actions_of("REQUEST_FREEZE", account_id=account_id)[-1].params.get("channel")
+
+
+def _ids(
+    evidence: list[EvidenceItem], kind: EvidenceKind, info: CallerInfo | None = None
+) -> list[str]:
+    """The ids of all evidence of one kind, oldest first."""
+    return [e.evidence_id for e in evidence if e.kind == kind and info in (None, e.info)]
 
 
 def _why_freeze(seen: Assessment) -> str:

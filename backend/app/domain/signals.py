@@ -186,6 +186,11 @@ def assess_account(
     return Assessment(score, band_for(score), tuple(reasons), _unsure(facts, reasons))
 
 
+def is_protected(assessment: Assessment) -> bool:
+    """Did a finding such as honest trade or earlier payments shield this account?"""
+    return any(_protects(r) for r in assessment.reasons)
+
+
 def band_for(score: int) -> Band:
     """Translate a score into the band that decides what we do."""
     if score >= HIGH_FROM:

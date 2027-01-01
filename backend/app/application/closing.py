@@ -31,8 +31,12 @@ async def close(
     report: str,
     why: str,
     unsure: list[str] | None = None,
+    frozen: int | None = None,
 ) -> None:
-    """Close the case in the city and in our records, and log what it cost."""
+    """Close the case in the city and in our records, and log what it cost.
+
+    `frozen` is the stolen money that freezes hold. Without it, all held money is counted.
+    """
     evidence = list(dict.fromkeys(e.evidence_id for e in file.evidence))
     try:
         await desk.city.close_case(
@@ -55,7 +59,8 @@ async def close(
     case.status, case.outcome, case.closed_at = "CLOSED", outcome, file.now
     case.message_to_caller, case.report_to_bank = to_caller_text, report
     case.urgent = False
-    case.frozen_amount = sum(f.amount for f in file.holding())
+    held = sum(f.amount for f in file.holding())
+    case.frozen_amount = held if frozen is None else frozen
     if unsure is not None:
         case.unsure = unsure
     calls, cost = await llm_cost(file)

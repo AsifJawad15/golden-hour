@@ -57,7 +57,7 @@ async def read_document(
     library = await _load_library(session, viewer)
     row = library.rows.get(document_id)
     if row is None:
-        return None
+        return await _from_an_earlier_night(session, viewer, document_id)
     body = await session.scalar(
         select(BankDocument.body)
         .where(BankDocument.document_id == document_id, _belongs_to(library))
@@ -65,6 +65,30 @@ async def read_document(
         .limit(1)
     )
     return DocumentView(**row.model_dump(), body=body or "")
+
+
+async def _from_an_earlier_night(
+    session: AsyncSession, viewer: Viewer, document_id: str
+) -> DocumentView | None:
+    """A rule change belongs to one night only, but the cases of that night still link to it."""
+    found = await session.scalar(
+        select(BankDocument)
+        .join(Run, Run.id == BankDocument.run_id)
+        .where(BankDocument.document_id == document_id, _readable(viewer))
+        .order_by(Run.created_at.desc())
+        .limit(1)
+    )
+    if found is None:
+        return None
+    return DocumentView(
+        document_id=found.document_id,
+        issuer=found.issuer,
+        title=found.title,
+        effective=found.effective,
+        in_force=False,
+        note="A rule change of an earlier night. It counted for that night only.",
+        body=found.body,
+    )
 
 
 async def _load_library(session: AsyncSession, viewer: Viewer) -> _Library:

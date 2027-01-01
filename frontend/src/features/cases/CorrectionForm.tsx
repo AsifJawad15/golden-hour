@@ -20,7 +20,7 @@ export function CorrectionForm({ detail, onClose }: { detail: CaseDetail; onClos
   const bank = useMe().data?.bank
   const queryClient = useQueryClient()
   // Other banks' accounts are shortened here, and judging them is for their own officers.
-  const accounts = detail.accounts.filter((account) => account.bank === bank)
+  const accounts = detail.accounts.filter((account) => account.bank === bank && account.role !== 'VICTIM')
   const save = useMutation({
     mutationFn: (form: { account_id: string | null; verdict: Verdict; reason: string }) => api.correct(detail.id, form),
     onSuccess: async () => {

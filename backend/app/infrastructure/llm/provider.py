@@ -15,7 +15,7 @@ import httpx
 class ModelRequest:
     """One question to a model, in our own words."""
 
-    purpose: str  # READ_MESSAGE | READ_FILE | JUDGE_STORY | ANSWER | READ_RULE
+    purpose: str  # READ_MESSAGE | READ_FILE | JUDGE_STORY | SAME_MATTER | ANSWER | READ_RULE
     prompt_version: str
     system: str  # our instructions
     user: str  # the data, with untrusted parts marked

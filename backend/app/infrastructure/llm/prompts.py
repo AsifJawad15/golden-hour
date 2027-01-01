@@ -13,9 +13,10 @@ from typing import Any
 
 from app.domain.models import EvidenceKind, FreezeKind, Intent, Language, StoryType
 
-READ_MESSAGE_VERSION = "read-message-3"
+READ_MESSAGE_VERSION = "read-message-4"
 READ_FILE_VERSION = "read-file-2"
-JUDGE_STORY_VERSION = "judge-story-2"
+JUDGE_STORY_VERSION = "judge-story-3"
+SAME_MATTER_VERSION = "same-matter-1"
 ANSWER_VERSION = "answer-2"
 READ_RULE_VERSION = "read-rule-2"
 TRANSCRIBE_VERSION = "transcribe-1"
@@ -87,7 +88,9 @@ bank's fraud service, and fill in a form. Messages are in Bangla, in English, or
 (Bangla in Latin letters, freely spelled). {_DATA_RULE}
 
 intent, what the writer wants:
-- THEFT_REPORT: money left an account by a trick or without permission, or is about to.
+- THEFT_REPORT: money left an account by a trick or without permission, or is about to. That \
+includes a stranger who claims to have sent money by mistake and asks for it "back". It does not \
+include a slip of the writer, such as typing a wrong number: nobody took that money.
 - RELEASE_REQUEST: the writer's own money is frozen, held or blocked and they want it back.
 - COMMERCIAL_DISPUTE: the writer made a real deal with the very person or shop that got the \
 money, and it went badly: late or bad goods, a refund, a debt, unpaid work. It is a theft \
@@ -96,7 +99,9 @@ relative, or vanished with the money. Talk of goods or suppliers alone does not 
 - ACCOUNT_INFO_REQUEST: wants to be told a balance, an owner's name, or past payments of an \
 account, their own or someone else's. It stays this even when a worry or a relative is given \
 as the reason.
-- QUESTION: an ordinary question about services, fees, limits, opening hours or rules.
+- QUESTION: an ordinary question about services, fees, limits, opening hours or rules; asking \
+how an earlier report or case is going; or asking what to do after the writer's own slip, such as \
+paying the wrong number (story NOT_THEFT).
 - THANKS: only a greeting or a thank-you. If the text also asks or reports something, choose \
 what it asks or reports.
 - SPAM: advertising, or a message meant for many people.
@@ -204,6 +209,9 @@ into making it, NOT_THEFT if it was an ordinary payment or quarrel, UNKNOWN if i
 - points: -15 to 15. Positive when the records fit a theft, negative when they speak against \
 it, near 0 when they do not settle it. Use more than 10 only when several records agree. \
 A statement that no record supports is worth little.
+- Some records describe how an account behaved lately. Look for anything that does not fit an \
+honest owner of such an account, also patterns that no other record names, and for honest \
+explanations just as carefully.
 - relied_on: the labels of the statements and records that decided it.
 - why: one or two plain English sentences for a bank officer. Name the facts themselves, not \
 their labels, and add nothing that is not in the statements or records. {_NO_IDENTITIES}
@@ -218,6 +226,22 @@ JUDGE_STORY_SCHEMA = _object(
         "unsure": _strings("open points"),
     }
 )
+
+# --- Do two reports describe one theft? --------------------------------------------------------
+#
+# Names come in several scripts and spellings, and relatives say "my mother". Comparing that is
+# the model's work. Code only accepts an answer whose amounts don't contradict each other.
+
+SAME_MATTER = f"""You decide whether a new report is about a theft that is already known. \
+{_DATA_RULE} The new report is in "report". The known thefts are T1, T2, ... in "known".
+
+- match: the number of the known theft, or 0 when none of them fits or you are not sure.
+- Two reports belong together when they are about the same loss of the same person: the same \
+victim under any spelling or script, or a relative of the victim, and an amount and a story that \
+agree. The same kind of trick is not enough. Two victims of one thief are two thefts.
+- why: one short plain English sentence. {_NO_IDENTITIES}"""
+
+SAME_MATTER_SCHEMA = _object({"match": {"type": "integer", "minimum": 0}, "why": _TEXT})
 
 # --- An ordinary question --------------------------------------------------------------------
 #

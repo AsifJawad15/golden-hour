@@ -54,9 +54,13 @@ export function story(row: Money): string {
   if (row.kind === 'RELEASE') return releaseStory(row)
   const { stolen, frozen, cashedOut, rest } = tally(row)
   if (row.outcome === 'REJECTED') {
-    return stolen > 0
-      ? `A report about ${taka(stolen)} was checked. The bank records do not support it, so no money was frozen.`
-      : 'The report was checked. The bank records do not support it, so no money was frozen.'
+    const report = stolen > 0 ? `A report about ${taka(stolen)} was checked.` : 'The report was checked.'
+    // A bank can refuse to lift a freeze. Then the page must not claim that nobody is frozen.
+    const freeze =
+      frozen > 0
+        ? `${taka(frozen)} is still frozen by mistake, and an officer must release it.`
+        : 'Nobody\u2019s money is frozen for it.'
+    return `${report} The bank records do not support it. ${freeze}`
   }
   if (row.outcome === 'DUPLICATE') return 'Another case already covers this money.'
   if (stolen === 0) return row.status === 'CLOSED' ? 'No stolen money was found.' : 'No stolen money found so far.'

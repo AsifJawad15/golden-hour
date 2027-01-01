@@ -35,12 +35,12 @@ from app.infrastructure.llm.recorder import CallRecord, Recorder
 
 log = logging.getLogger(__name__)
 
-TOTAL_SECONDS = 20.0
+TOTAL_SECONDS = 30.0  # longer than a rest, so a busy model gets a second chance
 SHORT_WAIT_SECONDS = 3.0  # a longer queue than this, and the next model is quicker
 SHORTEST_USEFUL_CALL_SECONDS = 1.5
 LONGEST_REST_SECONDS = 60.0
 REST_SECONDS = {
-    Failure.RATE_LIMITED: 20.0,
+    Failure.RATE_LIMITED: 10.0,
     Failure.SERVER_ERROR: 8.0,
     Failure.TIMEOUT: 8.0,
 }

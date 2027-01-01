@@ -22,3 +22,6 @@ frontend/dist/
 # Local run output
 *.log
 /captures/
+
+# Private review notes, never published
+/debug report/

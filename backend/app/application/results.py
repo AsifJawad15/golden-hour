@@ -76,6 +76,27 @@ async def digest(desk: CaseDesk, file: CaseFile) -> None:
             )
 
 
+BANK_DECISIONS = ("REQUEST_FREEZE", "CONFIRM_FREEZE", "RELEASE_FREEZE")
+
+
+async def take_in_late_answers(desk: CaseDesk, file: CaseFile) -> None:
+    """A bank answered after we had closed the case. The record must still tell the truth."""
+    late = [
+        a
+        for a in file.actions
+        if a.type in BANK_DECISIONS
+        and a.status == "DONE"
+        and file.state.is_news(f"action:{a.id}", a.status)
+    ]
+    for action in late:
+        await _take_in(desk, file, action, action.result or {})
+    if late:
+        file.case.frozen_amount = sum(f.amount for f in file.holding())
+        doubt = "A bank answered after the case was closed. See the last steps of the record."
+        if doubt not in file.case.unsure:
+            file.case.unsure = [*file.case.unsure, doubt]
+
+
 async def _take_in(
     desk: CaseDesk, file: CaseFile, action: OutboxAction, result: dict[str, Any]
 ) -> None:
@@ -190,7 +211,10 @@ async def read_attachment(
         return
     pdf = await desk.city.file(file.run.city_run_id, file_id)
     seen = await desk.reader.read_file(pdf, info, file.context(urgent=True))
-    is_report = info == CallerInfo.POLICE_REPORT or seen.kind == "POLICE_REPORT"
+    # What the paper is counts, not what we asked for: a receipt is no police report.
+    is_report = seen.kind == "POLICE_REPORT"
+    if info == CallerInfo.POLICE_REPORT and not is_report:
+        info = None
     await file.add_evidence(
         file_id,
         EvidenceKind.FILE,
@@ -273,11 +297,12 @@ async def _fits_records(
 
 def _rejected(file: CaseFile, action: OutboxAction, result: dict[str, Any], what: str) -> None:
     """Note a bank's refusal in plain words, with what we do next."""
-    reason = RejectionReason(result["reason"])
+    reason = result.get("reason", "")
+    words = REJECTION_WORDS.get(reason, "a reason we do not know")
     file.note(
         "RESULT",
         f"The bank refused {what}",
-        reason=f"Its answer: {REJECTION_WORDS[reason]} ({reason}).",
+        reason=f"Its answer: {words} ({reason}).",
         result=f"Next: {after_rejection(reason).value.replace('_', ' ').lower()}.",
         status="FAILED",
         bank=_bank_of(file, action),

@@ -102,6 +102,9 @@ class Night:
         self.claims: dict[str, Claim] = {}  # words in a text -> how the reader understands it
         self.opinion = StoryOpinion(StoryType.DECEIVED, 10, "The story fits the records.")
         self.changes: list[RuleChange] = []
+        self.compared: list[str] = []  # the known thefts a new report was compared with
+        self.matches: int | None = None
+        self.has_models = True
         self.closed: dict[str, dict[str, Any]] = {}
         self.replies: dict[str, str] = {}
         self._cases: dict[str, str] = {}  # message id -> case id
@@ -153,7 +156,12 @@ class Night:
         """Decide how the reader understands any text that contains these words."""
         story = fields.pop("story", StoryType.DECEIVED)
         self.claims[words] = Claim(
-            intent, story, Language.ENGLISH, 0.9, f"Summary of: {words}", **fields
+            intent,
+            story,
+            Language.ENGLISH,
+            0.9,
+            f"Summary of: {words}",
+            **{"read_by": "test"} | fields,
         )
 
     # --- Letting things happen -----------------------------------------------------------
@@ -293,6 +301,11 @@ class Night:
     async def judge_story(self, said: list[str], records: list[str], ctx: Any) -> StoryOpinion:
         """The opinion the test chose."""
         return self.opinion
+
+    async def same_matter(self, report: str, known: list[str], ctx: Any) -> int | None:
+        """The known theft the test chose, if there is any to choose from."""
+        self.compared = known
+        return self.matches if known else None
 
     async def answer_question(self, question: str, *rest: Any) -> Answer:
         """A plain answer without sources."""

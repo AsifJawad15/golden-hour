@@ -51,11 +51,13 @@ POINTS = {
     "USUAL_AMOUNT": 10,  # about as much as earlier payments of the same payer
     "WORDS_MATCH_MEMO": 10,  # the memo speaks of what the caller says
     "NO_THEFT_SIGNS": 10,  # our own assessment of the account is low
+    "PAPER_FITS": 50,  # an invoice, contract or payslip names this payment's exact amount
     # Speaks against release
     "NEVER_PAID_BEFORE": -20,  # a first payment can't show that it is regular money
     "INCOME_UNSUPPORTED": -30,  # salary or rent, yet the payer never paid (NB-M03, 2.2)
     "EMPLOYER_IS_ANOTHER": -20,  # the real salary always came from somebody else
     "MEMO_DISAGREES": -25,  # the memo speaks of something else (NB-M03, 2.3)
+    "PAPER_DISAGREES": -30,  # the paper speaks of another amount or transaction
     "VICTIM_REPORTED": -25,  # somebody says that this very payment was stolen
     "SOME_THEFT_SIGNS": -15,
     "STRONG_THEFT_SIGNS": -50,
@@ -103,8 +105,13 @@ def assess_release(
     statement: Claim | None,
     theft_assessment: Assessment | None = None,
     victim_reported: Transfer | None = None,
+    paper_fits: bool | None = None,
 ) -> ReleaseAssessment:
-    """Owning the account is not a reason to release. The records must support the story."""
+    """Owning the account is not a reason to release. The records must support the story.
+
+    `paper_fits` tells whether a paper from the caller agrees with the bank's record of this
+    payment. It lets somebody prove a first sale, which no bank record could ever show.
+    """
     ref = frozen_payment.ref if frozen_payment else None
     source = _stated_source(statement, frozen_payment)
     if source is None:
@@ -121,6 +128,7 @@ def assess_release(
         *_about_the_payer(earlier, frozen_payment, trade),
         *_about_the_words(source, past, earlier, frozen_payment),
         *_about_theft(theft_assessment, victim_reported, frozen_payment),
+        *_about_the_paper(paper_fits, frozen_payment),
     ]
     score = sum(r.points for r in reasons)
     verdict = ReleaseVerdict.RELEASE if score >= RELEASE_FROM else ReleaseVerdict.REFUSE
@@ -241,6 +249,27 @@ def _about_theft(
         }[assessment.band]
         found.append(_reason(code, text))
     return found
+
+
+def _about_the_paper(fits: bool | None, payment: AccountTransfer) -> list[Reason]:
+    """What the caller's paper adds. Whether the paper is genuine is not ours to check."""
+    if fits is None:
+        return []
+    if fits:
+        text = f"The caller's paper names exactly this payment of {payment.amount:,} Tk."
+        return [_reason("PAPER_FITS", text, payment.ref)]
+    text = "The caller's paper speaks of another amount or another transaction."
+    return [_reason("PAPER_DISAGREES", text, payment.ref)]
+
+
+def could_be_proven(assessment: ReleaseAssessment) -> bool:
+    """Is the freeze kept only because nothing shows that the payment is honest?
+
+    Then a paper can change the decision, and it is fair to ask for one before we refuse.
+    """
+    codes = {r.code for r in assessment.reasons}
+    against = codes & {"VICTIM_REPORTED", "STRONG_THEFT_SIGNS", "PAPER_DISAGREES"}
+    return assessment.verdict == ReleaseVerdict.REFUSE and bool(codes) and not against
 
 
 def _unsure(

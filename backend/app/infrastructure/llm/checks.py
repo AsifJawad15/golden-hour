@@ -189,6 +189,14 @@ def check_opinion(
     )
 
 
+def check_match(data: dict[str, Any], known: int) -> int | None:
+    """The position of a known theft, counted from 0, or None for "none of them"."""
+    match = data.get("match")
+    if isinstance(match, bool) or not isinstance(match, int) or not 0 <= match <= known:
+        raise UnusableAnswer("NO_SUCH_THEFT")
+    return match - 1 if match else None
+
+
 def _basis(relied_on: Sequence[str], labelled: dict[str, str]) -> str:
     """Quotes the records, and only mentions the caller's own words, which may name people."""
     records = [

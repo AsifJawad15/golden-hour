@@ -1,15 +1,18 @@
 """Write what an investigation found into the case record, in words an officer can follow."""
 
-from sqlalchemy import delete
+import uuid
+
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.application.case_desk import CaseFile
+from app.application.closing import secured
 from app.application.codec import assessment_text, reasons_to_json
 from app.application.investigation import Picture
 from app.application.wording import taka
 from app.domain.models import BANK_NAMES, CASH, Band, EvidenceKind, Rulebook
 from app.domain.signals import matching_corrections
-from app.infrastructure.db.tables import CaseAccount, CaseLink, MoneyHop
+from app.infrastructure.db.tables import Case, CaseAccount, CaseLink, MoneyHop
 
 BAND_WORDS = {
     Band.HIGH: "very likely holds stolen money",
@@ -23,6 +26,7 @@ async def record_picture(file: CaseFile, picture: Picture) -> None:
     await _hops(file, picture)
     await _accounts(file, picture)
     await _trace_step(file, picture)
+    await _link_shared_suspects(file, picture)
     _summary(file, picture)
     file.state.corrections_used = _corrections_used(picture)
 
@@ -120,7 +124,7 @@ def _summary(file: CaseFile, picture: Picture) -> None:
     case = file.case
     case.stolen_amount = picture.stolen
     case.cashed_out_amount = picture.trace.cashed_out
-    case.frozen_amount = sum(f.amount for f in file.holding())
+    case.frozen_amount = sum(secured(file, picture, kind) for kind in ("PERMANENT", "TEMPORARY"))
     first = [
         picture.assessments[t.to_account]
         for t in picture.disputed
@@ -199,7 +203,23 @@ def _corrections_used(picture: Picture) -> list[dict[str, str]]:
     return used
 
 
-async def link_cases(file: CaseFile, links: tuple[tuple[str, str], ...]) -> None:
+async def _link_shared_suspects(file: CaseFile, picture: Picture) -> None:
+    """Find other victims whose money also reached one of these suspects, at any step."""
+    rows = await file.session.execute(
+        select(CaseAccount.case_id, CaseAccount.account_id)
+        .join(Case, Case.id == CaseAccount.case_id)
+        .where(
+            CaseAccount.run_id == file.run.id,
+            CaseAccount.role == "SUSPECT",
+            CaseAccount.account_id.in_(picture.suspects),
+            Case.id != file.case.id,
+            Case.disputed_transfer.is_distinct_from(file.case.disputed_transfer),
+        )
+    )
+    await link_cases(file, tuple((case_id, account_id) for case_id, account_id in rows))
+
+
+async def link_cases(file: CaseFile, links: tuple[tuple[uuid.UUID, str], ...]) -> None:
     """Connect cases, both ways, whose stolen money reached the same suspect account."""
     for other, account_id in links:
         for a, b in ((file.case.id, other), (other, file.case.id)):

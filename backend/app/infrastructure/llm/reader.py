@@ -11,7 +11,13 @@ from datetime import datetime
 from app.application.ports import Answer, CallContext, FileFacts, Passage, StoryOpinion
 from app.domain.models import Bank, Caller, CallerInfo, Claim, Language, StoryType
 from app.infrastructure.llm import prompts
-from app.infrastructure.llm.checks import check_answer, check_claim, check_file, check_opinion
+from app.infrastructure.llm.checks import (
+    check_answer,
+    check_claim,
+    check_file,
+    check_match,
+    check_opinion,
+)
 from app.infrastructure.llm.pdf import looks_like_pdf, text_layer
 from app.infrastructure.llm.prompts import data_block
 from app.infrastructure.llm.provider import ModelRequest
@@ -66,6 +72,11 @@ class LlmReader:
     def router(self) -> ModelRouter:
         """The model chain, shared with the reader of bank documents so limits are shared too."""
         return self._router
+
+    @property
+    def has_models(self) -> bool:
+        """False when no key is set."""
+        return self._router.has_models
 
     async def read_message(
         self, text: str, caller: Caller, transfer_ref: str | None, ctx: CallContext
@@ -143,6 +154,26 @@ class LlmReader:
                 StoryType.UNKNOWN, 0, "No model was available, so the story adds no points."
             )
         return replace(answered.value, judged_by=answered.model)
+
+    async def same_matter(self, report: str, known: list[str], ctx: CallContext) -> int | None:
+        """Compares a report with known thefts. Without a model we never guess: None."""
+        if not known:
+            return None
+        request = ModelRequest(
+            purpose="SAME_MATTER",
+            prompt_version=prompts.SAME_MATTER_VERSION,
+            system=prompts.SAME_MATTER,
+            user="\n".join(
+                [
+                    data_block("report", mask_phones(report)[:LONGEST_MESSAGE]),
+                    data_block("known", _labelled("T", [mask_phones(text) for text in known])),
+                ]
+            ),
+            schema=prompts.SAME_MATTER_SCHEMA,
+            max_output_tokens=256,
+        )
+        answered = await self._router.ask(request, lambda data: check_match(data, len(known)), ctx)
+        return answered.value if answered else None
 
     async def answer_question(
         self,

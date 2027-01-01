@@ -15,6 +15,7 @@ from app.application.record import link_cases
 from app.application.state import CaseState
 from app.application.wording import taka, to_caller
 from app.domain.grouping import OpenCase, Placement, PlacementKind, place_release, place_report
+from app.domain.history import about_the_same
 from app.domain.models import (
     Bank,
     Caller,
@@ -22,6 +23,7 @@ from app.domain.models import (
     Freeze,
     FreezeStatus,
     Intent,
+    Transfer,
 )
 from app.domain.report_check import find_disputed_transfer
 from app.infrastructure.db.tables import (
@@ -33,6 +35,8 @@ from app.infrastructure.db.tables import (
     Run,
 )
 
+BY_RULES = "rules"  # Claim.read_by when no model was available
+SECONDS_TO_WAIT_FOR_A_MODEL = (8, 15)
 TITLES = {
     "THEFT": "Reported stolen money",
     "RELEASE": "Asks for frozen money back",
@@ -114,10 +118,28 @@ class Intake:
         claim, *fetched = await asyncio.gather(reading, *prefetch, return_exceptions=True)
         if isinstance(claim, BaseException):
             raise claim
+        claim = await self._read_better(run, message, caller, claim)
         async with self.desk.db.transaction() as session:
             row = await session.get_one(Message, message.id)
             row.claim = claim_to_json(claim)
         message.claim = claim_to_json(claim)
+        return claim
+
+    async def _read_better(self, run: Run, message: Message, caller: Caller, claim: Claim) -> Claim:
+        """Wait for a model when a message was read by key words only.
+
+        A busy minute passes, but a wrong reply stays. Only a clear theft with a named payment
+        starts at once: there every minute counts, and the theft workflow reads it again later.
+        """
+        context = CallContext(run_id=run.id, message_id=message.id, urgent=True)
+        for pause in SECONDS_TO_WAIT_FOR_A_MODEL:
+            clear_theft = claim.intent == Intent.THEFT_REPORT and message.transfer_ref
+            if claim.read_by != BY_RULES or clear_theft or not self.desk.reader.has_models:
+                break
+            await asyncio.sleep(pause)
+            claim = await self.desk.reader.read_message(
+                message.text, caller, message.transfer_ref, context
+            )
         return claim
 
     async def _route(self, run: Run, message: Message, caller: Caller, claim: Claim) -> str:
@@ -145,6 +167,8 @@ class Intake:
             suspect = transfer.to_account if transfer else None
             cases = await self._cases(run)
             placement = self._same_story(claim, caller, transfer, cases)
+            if placement is None:
+                placement = await self._same_matter(run, message, claim, caller, transfer, cases)
             if placement is None:
                 placement = place_report(
                     transfer.ref if transfer else None,
@@ -204,6 +228,43 @@ class Intake:
                     PlacementKind.SAME, known.key, why="Names the same victim and the same amount"
                 )
         return None
+
+    async def _same_matter(
+        self,
+        run: Run,
+        message: Message,
+        claim: Claim,
+        caller: Caller,
+        transfer: Transfer | None,
+        cases: list[tuple[OpenCase, Case]],
+    ) -> Placement | None:
+        """Let the model compare reports that share no id and no exact name.
+
+        A mother writes her name in Latin letters and her son writes it in Bangla, or says only
+        "my mother". It is asked only when one of the two reports has no known payment, and its
+        answer counts only when the amounts don't contradict each other.
+        """
+        if transfer is not None and any(transfer.ref in row.state["disputed"] for _, row in cases):
+            return None  # the payment itself settles it
+        known = [
+            (case, row)
+            for case, row in cases
+            if case.kind == "THEFT"
+            and (transfer is None or not row.state.get("disputed"))
+            and caller.customer_id not in case.customer_ids
+            and _amounts_agree(claim, transfer, row)
+        ]
+        described = [_describe(row) for _, row in known]
+        report = f"Written by {caller.name}: {message.text}"
+        context = CallContext(run_id=run.id, message_id=message.id, urgent=True)
+        match = await self.desk.reader.same_matter(report, described, context)
+        if match is None:
+            return None
+        case = known[match][0]
+        why = "The two reports describe the same loss in different words"
+        if case.closed:
+            return Placement(PlacementKind.NEW, None, duplicate_of=case.key, why=why)
+        return Placement(PlacementKind.SAME, case.key, why=why)
 
     async def _cases(self, run: Run) -> list[tuple[OpenCase, Case]]:
         """Every case of this run, in the form the grouping rules need."""
@@ -383,10 +444,29 @@ class Intake:
         now = self.desk.city_now(run)
         passages = await self.desk.library.passages(run.id, caller.bank, question, now)
         facts = await own_account_facts(self.desk.records(run), list(caller.accounts))
+        facts += await self._own_case_facts(run, caller)
         answer = await self.desk.reader.answer_question(
             message.text, claim.language, caller.bank, now, passages, facts, context
         )
         await self._send(run, message, answer.text, list(answer.sources))
+
+    async def _own_case_facts(self, run: Run, caller: Caller) -> list[str]:
+        """What a caller may hear about a theft from their own account that we work on."""
+        async with self.desk.db.transaction() as session:
+            rows = await session.scalars(
+                select(Case).where(
+                    Case.run_id == run.id,
+                    Case.kind == "THEFT",
+                    Case.victim_account.in_(caller.accounts),
+                )
+            )
+            return [
+                f"Your report about {taka(c.stolen_amount)}: {taka(c.frozen_amount)} is frozen and "
+                f"{taka(c.cashed_out_amount)} was taken out as cash. "
+                + ("We are still working on it." if c.status == "OPEN" else "The case is closed.")
+                for c in rows
+                if c.stolen_amount
+            ]
 
     async def _send(
         self, run: Run, message: Message, text: str, sources: list[str] | None = None
@@ -396,6 +476,24 @@ class Intake:
         async with self.desk.db.transaction() as session:
             row = await session.get_one(Message, message.id)
             row.reply, row.reply_sources = text, sources or []
+
+
+def _amounts_agree(claim: Claim, transfer: Transfer | None, row: Case) -> bool:
+    """False when both reports name amounts and none of them is about the same."""
+    mine = [*claim.amounts, *([transfer.amount] if transfer else [])]
+    theirs = [a for a in (row.stolen_amount, *row.state.get("amounts", [])) if a]
+    if not mine or not theirs:
+        return True
+    return any(about_the_same(a, b) for a in mine for b in theirs)
+
+
+def _describe(row: Case) -> str:
+    """A known theft in one line, for the model to compare a new report with."""
+    callers = ", ".join(row.state.get("callers", [])) or "unknown"
+    people = ", ".join(row.state.get("people", []))
+    amounts = ", ".join(f"{a:,} Tk" for a in row.state.get("amounts", []) or [row.stolen_amount])
+    named = f" They mention: {people}." if people else ""
+    return f"Reported by {callers}. Amount: {amounts}.{named} {row.summary}"
 
 
 def _remember_story(file: CaseFile, message: Message, claim: Claim) -> None:

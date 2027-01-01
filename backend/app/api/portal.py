@@ -166,6 +166,9 @@ async def _signals(
         raise ApiError(
             422, "NOT_YOUR_ACCOUNT", "Choose an account of your own bank from this case."
         )
+    if account_id is not None and all(account.role == "VICTIM" for account in accounts):
+        # Nothing was judged about the account that lost the money. The officer means the case.
+        return await _signals(session, viewer, case_id, None)
     codes = [str(reason["code"]) for account in accounts for reason in account.reasons or []]
     return list(dict.fromkeys(codes))
 

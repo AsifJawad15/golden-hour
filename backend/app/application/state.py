@@ -25,6 +25,7 @@ class CaseState:
     story_points: int = 0
     story_why: str = ""
     story_judged: bool = False
+    read_again: int = 0  # how often we tried to replace a reading by key words
     story_type: str | None = None  # what the model took the story for, once it was judged
     account_id: str | None = None  # release or identity check: the account in question
     freeze_id: str | None = None  # release: the freeze to judge
